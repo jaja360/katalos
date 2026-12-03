@@ -3,3 +3,7 @@ cluster:
   etcd:
     extraArgs:
       listen-metrics-urls: http://0.0.0.0:2381
+      quota-backend-bytes: "17179869184"
+      auto-compaction-retention: "1h"
+      heartbeat-interval: "250"
+      election-timeout: "2500"

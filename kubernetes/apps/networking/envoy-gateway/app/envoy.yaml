@@ -52,7 +52,7 @@ spec:
   infrastructure:
     annotations:
       metallb.io/ip-allocated-from-pool: main
-      metallb.io/loadBalancerIPs: ${ENVOY_EXTERNAL_IP}
+      metallb.io/loadBalancerIPs: ${ENVOY_IP}
   allowedListeners:
     namespaces:
       from: All

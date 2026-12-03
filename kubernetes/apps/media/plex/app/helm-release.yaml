@@ -42,6 +42,7 @@ spec:
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
       config:
+        size: 20Gi
         annotations:
           volsync.backube/use-copy-trigger: "true"
         volsync:
@@ -49,6 +50,7 @@ spec:
             type: restic
             credentials: backblaze
             cleanupCachePVC: true
+            cleanupTempPVC: true
             dest:
               enabled: true
             src:
@@ -56,6 +58,7 @@ spec:
       metadata:
         enabled: true
         type: pvc
+        size: 30Gi
         mountPath: "/config/Library/Application Support/Plex Media Server/Metadata"
         annotations:
           volsync.backube/use-copy-trigger: "true"
@@ -64,6 +67,7 @@ spec:
             type: restic
             credentials: backblaze
             cleanupCachePVC: true
+            cleanupTempPVC: true
             dest:
               enabled: true
             src:
@@ -71,6 +75,7 @@ spec:
       media:
         enabled: true
         type: pvc
+        size: 15Gi
         mountPath: "/config/Library/Application Support/Plex Media Server/Media"
         annotations:
           volsync.backube/use-copy-trigger: "true"
@@ -79,6 +84,7 @@ spec:
             type: restic
             credentials: backblaze
             cleanupCachePVC: true
+            cleanupTempPVC: true
             dest:
               enabled: true
             src:
@@ -86,6 +92,7 @@ spec:
       cache:
         enabled: true
         type: pvc
+        size: 10Gi
         mountPath: "/config/Library/Application Support/Plex Media Server/Cache"
       transcode:
         size: 4Gi
