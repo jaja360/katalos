@@ -1,0 +1,20 @@
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  # Create the schematic via: https://factory.talos.dev/
+  # customization:
+  #   systemExtensions:
+  #       officialExtensions:
+  #           - siderolabs/amd-ucode
+  #           - siderolabs/iscsi-tools
+  #           - siderolabs/nonfree-kmod-nvidia-lts
+  #           - siderolabs/nvidia-container-toolkit-lts
+  #           - siderolabs/qemu-guest-agent
+  #           - siderolabs/util-linux-tools
+  #   bootloader: sd-boot
+  image: factory.talos.dev/metal-installer/e0032d04b8436f650f88d88f2780082eae248f31fe1c9539be880972b18f17a9:${TALOS_VERSION}
+provisioning:
+  diskSelector:
+    # Exclude loop devices and installation media. Refine this to the intended
+    # disk's serial or dev_path when more than one writable disk matches.
+    match: disk.size <= 2000u * GB && disk.transport != "" && !disk.readonly && !disk.cdrom && !disk.dev_path.startsWith("/dev/loop")
