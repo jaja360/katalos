@@ -51,9 +51,11 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
+              trigger:
+                schedule: 0 9 * * *
       metadata:
         enabled: true
         type: pvc
@@ -67,9 +69,11 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
+              trigger:
+                schedule: 0 9 * * *
       media:
         enabled: true
         type: pvc
@@ -83,9 +87,11 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
+              trigger:
+                schedule: 0 9 * * *
       cache:
         enabled: true
         type: pvc
