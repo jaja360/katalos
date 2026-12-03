@@ -75,7 +75,8 @@ spec:
 
     service:
       type: LoadBalancer
-      loadBalancerIP: ${HEADLAMP_IP}
+      annotations:
+        metallb.io/loadBalancerIPs: ${HEADLAMP_IP}
 
     # httpRoute:
     #   enabled: true

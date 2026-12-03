@@ -3,5 +3,28 @@
   "extends": [
     "config:recommended",
     "github>trueforge-org/renovate-config"
+  ],
+  "packageRules": [
+    {
+      "description": "Talos",
+      "matchDatasources": [ "github-releases" ],
+      "matchPackageNames": [ "siderolabs/talos" ],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "labels": [ "system-upgrade" ]
+    },
+    {
+      "description": "kubelet",
+      "matchDatasources": [ "docker" ],
+      "matchPackageNames": [ "ghcr.io/siderolabs/kubelet" ],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "labels": [ "system-upgrade" ]
+    }
+  ],
+  "ignorePaths": [
+    "**/*.sops.*",
+    "**/archive/**",
+    "**/.archive/**"
   ]
 }
