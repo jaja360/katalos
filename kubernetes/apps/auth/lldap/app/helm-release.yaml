@@ -1,0 +1,112 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: lldap
+  namespace: lldap
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: lldap
+      version: 11.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 1Gi
+            walStorage:
+              size: 2Gi
+          backups:
+            serverName: lldap-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+          recovery:
+            serverName: lldap-cnpg-main-pg18
+            credentials: backblaze
+    persistence:
+      data:
+        size: 1Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: config
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              cacheCapacity: 1Gi
+    service:
+      ldap:
+        type: LoadBalancer
+      main:
+        type: LoadBalancer
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "lldap.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+            # auth:
+            #   type: authelia
+            #   internalHost: authelia.authelia.svc.cluster.local:9091
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            name: "LLDAP"
+            group: Admin
+            widget:
+              enabled: false
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              env:
+                LLDAP_HTTP_URL: https://lldap.${DOMAIN_0}
+                LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN}
+                LLDAP_LDAP_USER_DN: admin
+                LLDAP_LDAP_USER_EMAIL: ${LDAP_ADMIN_EMAIL}
+    secret:
+      env-secrets:
+        data:
+          LLDAP_LDAP_USER_PASS: "${LDAP_ADMIN_PASSWD}"
