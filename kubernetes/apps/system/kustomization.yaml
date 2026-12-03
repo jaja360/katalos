@@ -14,3 +14,4 @@ resources:
   - valkey-operator/ks.yaml
   - volsync/ks.yaml
   - generic-device-plugin/ks.yaml
+  - gpu-operator/ks.yaml
