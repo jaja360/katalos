@@ -16,6 +16,10 @@ spec:
         name: node-feature-discovery
         namespace: flux-system
   values:
+    master:
+      config:
+        extraLabelNs:
+          - nvidia.com
     worker:
       config:
         core:

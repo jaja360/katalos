@@ -14,5 +14,7 @@ spec:
         name: metallb
         namespace: flux-system
   values:
+    frrk8s:
+      enabled: false
     speaker:
       ignoreExcludeLB: true

@@ -22,6 +22,7 @@ spec:
       defaultReplicaCount: "1"
       # Overprovisioning might be needed when using volsync
       storageOverProvisioningPercentage: "100000"
+      storageReservedPercentageForDefaultDisk: "5"
       # Automatically upgrade volume engines after a Longhorn upgrade,
       # so old engine images can be cleaned up
       concurrentAutomaticEngineUpgradePerNodeLimit: "3"
@@ -46,6 +47,9 @@ spec:
     longhornGlobalManager:
       # Increase to 3 for a multi-node cluster
       replicas: "1"
+    service:
+      ui:
+        type: LoadBalancer
 
     # httproute:
     #   enabled: true
