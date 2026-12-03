@@ -1,0 +1,53 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "kubernetes": {
+        "type": "local",
+        "command": [
+          "kubernetes-mcp-server",
+          "--read-only",
+          "--disable-multi-cluster",
+          "--toolsets=config,core"
+        ],
+        "disabled": false
+      },
+      "truenas": {
+        "type": "local",
+        "command": [
+          "/home/jgareau/.local/bin/truenas-mcp"
+        ],
+        "environment": {
+          "TRUENAS_URL": "wss://192.168.0.10:444/websocket",
+          "TRUENAS_API_KEY": "{env:TRUENAS_API_KEY}",
+          "TRUENAS_INSECURE": "1"
+        },
+        "disabled": false
+      },
+      "homeassistant": {
+        "type": "remote",
+        "url": "{env:HA_MCP_URL}",
+        "disabled": false
+      },
+      "arr": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "mcp-arr-server"
+        ],
+        "environment": {
+          "SONARR_URL": "http://192.168.0.118:8989",
+          "SONARR_API_KEY": "{env:SONARR_API_KEY}",
+          "RADARR_URL": "http://192.168.0.111:7878",
+          "RADARR_API_KEY": "{env:RADARR_API_KEY}",
+          "LIDARR_URL": "http://192.168.0.120:8686",
+          "LIDARR_API_KEY": "{env:LIDARR_API_KEY}",
+          "PROWLARR_URL": "http://192.168.0.117:9696",
+          "PROWLARR_API_KEY": "{env:PROWLARR_API_KEY}"
+        },
+        "disabled": false
+      }
+    }
+  }
+}
