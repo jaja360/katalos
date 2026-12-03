@@ -13,3 +13,4 @@ resources:
   - snapshot-controller/ks.yaml
   - valkey-operator/ks.yaml
   - volsync/ks.yaml
+  - generic-device-plugin/ks.yaml
