@@ -57,7 +57,7 @@ spec:
         server: ${NFS_SERVER}
     securityContext:
       container:
-        readOnlyRootFilesystem: true
+        readOnlyRootFilesystem: false
         runAsNonRoot: true
         runAsGroup: 568
         runAsUser: 568
