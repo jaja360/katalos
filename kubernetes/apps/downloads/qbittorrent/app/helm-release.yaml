@@ -1,0 +1,156 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qbittorrent
+  namespace: qbittorrent
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: qbittorrent
+      version: 27.0.1
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    gluetunImage:
+      repository: docker.io/qmcgaw/gluetun
+      tag: v3.41.3
+    addons:
+      gluetun:
+        enabled: true
+        container:
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              truecharts.org/tun: 1
+          env:
+            FIREWALL: "on"
+            FIREWALL_OUTBOUND_SUBNETS: "192.168.0.0/24"
+            VPN_TYPE: wireguard
+            VPN_SERVICE_PROVIDER: custom
+            WIREGUARD_ENDPOINT_PORT: ${WG_ENDPOINT_PORT}
+            WIREGUARD_ENDPOINT_IP: ${WG_QBIT_ENDPOINT_IP}
+            WIREGUARD_ADDRESSES: ${WG_QBIT_ADDRESSES}
+            WIREGUARD_PRIVATE_KEY: ${WG_QBIT_PRIVATE_KEY}
+            WIREGUARD_PUBLIC_KEY: ${WG_QBIT_PUBLIC_KEY}
+            FIREWALL_VPN_INPUT_PORTS: ${WG_QBIT_INPUT_PORT}
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    persistence:
+      config:
+        size: 2Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: config
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: false
+            src:
+              enabled: true
+              cacheCapacity: 1Gi
+      medias:
+        enabled: true
+        type: nfs
+        mountPath: /medias
+        path: ${NFS_MEDIAS_PATH}
+        server: ${NFS_SERVER}
+    service:
+      main:
+        type: LoadBalancer
+      torrent:
+        type: LoadBalancer
+        loadBalancerIP: ${QBIT_TORRENT_IP}
+        integrations:
+          metallb:
+            enabled: true
+        ports:
+          torrent:
+            port: 60502
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "qbit.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+            auth:
+              type: "authelia"
+              internalHost: "authelia.authelia.svc.cluster.local:9091"
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            group: Downloads
+            name: qbittorrent
+            widget:
+              enabled: true
+              custom:
+                enableLeechProgress: 'true'
+                username: ${QBIT_USERNAME}
+                password: ${QBIT_PASSWORD}
+      api:
+        enabled: true
+        primary: false
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "qbit-api.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+        rules:
+          - matches:
+              - path:
+                  type: PathPrefix
+                  value: /api/v2
+    workload:
+      qbitportforward:
+        enabled: false
+      main:
+        podSpec:
+          containers:
+            main:
+              probes:
+                liveness:
+                  type: tcp
+                readiness:
+                  type: tcp
+    resources:
+      requests:
+        cpu: 1
+        memory: 2Gi
+      limits:
+        cpu: 4
+        memory: 4Gi

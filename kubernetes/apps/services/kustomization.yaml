@@ -4,3 +4,5 @@ resources:
   - ergo/ks.yaml
   - homepage/ks.yaml
   - soju/ks.yaml
+  - static-web-server/ks.yaml
+  - bentopdf/ks.yaml

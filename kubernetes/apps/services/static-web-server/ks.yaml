@@ -1,0 +1,14 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: static-web-server
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 5m
+  timeout: 20m
+  path: kubernetes/apps/services/static-web-server/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: cluster

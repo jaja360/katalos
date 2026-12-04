@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nemorosa-bootstrap
+  namespace: nemorosa
+data:
+  render-and-start.sh: |
+    #!/bin/sh
+    set -eu
+
+    python -c '
+    import os
+    import textwrap
+    from pathlib import Path
+
+    qbit_api_key = os.environ.get("QBIT_API_KEY", "").strip()
+    qbit_skip_auth = os.environ.get("QBIT_SKIP_AUTH", "false").lower() == "true"
+    no_creds = qbit_skip_auth or bool(qbit_api_key)
+    qbit_username = "" if no_creds else os.environ.get("QBIT_USERNAME", "")
+    qbit_password = "" if no_creds else os.environ.get("QBIT_PASSWORD", "")
+    qbit_host = os.environ.get("QBIT_HOST", "qbittorrent.qbittorrent.svc.cluster.local")
+    qbit_port = os.environ.get("QBIT_PORT", "10095")
+    api_key = os.environ.get("NEMOROSA_APIKEY", "").strip()
+    red_apikey = os.environ["RED_APIKEY"]
+    ops_apikey = os.environ["OPS_APIKEY"]
+    dic_session = os.environ["DIC_SESSION"]
+    lztr_session = os.environ["LZTR_SESSION"]
+    ggn_apikey = os.environ["GGN_APIKEY"]
+    jpop_cookie = os.environ["JPOP_SESSION"]
+    if "=" not in dic_session:
+        dic_session = f"session={dic_session}"
+    if "=" not in lztr_session:
+        lztr_session = f"session={lztr_session}"
+
+    config_dir = Path("/app/data/nemorosa")
+    render_dir = Path("/app/config")
+    schema_marker = config_dir / ".db-schema-0.5.0"
+    if not schema_marker.exists():
+        db_paths = (config_dir / "nemorosa.db", config_dir / "nemorosa.db-shm", config_dir / "nemorosa.db-wal")
+        existing_db_paths = [db_path for db_path in db_paths if db_path.exists()]
+        if existing_db_paths:
+            raise SystemExit(
+                "Refusing to initialize Nemorosa database schema marker: existing database files "
+                "found without .db-schema-0.5.0"
+            )
+
+    config_dir.mkdir(parents=True, exist_ok=True)
+    render_dir.mkdir(parents=True, exist_ok=True)
+    Path("/medias/downloads/complete/-nemorosa-link").mkdir(parents=True, exist_ok=True)
+
+    if not schema_marker.exists():
+        schema_marker.write_text("0.5.0\n", encoding="utf-8")
+
+    server_api_key = "null" if not api_key else f"\"{api_key}\""
+    config = textwrap.dedent(
+        f"""
+        global:
+          loglevel: info
+          no_download: false
+          exclude_mp3: true
+          check_trackers:
+            - "flacsfor.me"
+            - "home.opsfet.ch"
+            - "52dic.vip"
+            - "tracker.lztr.me"
+            - "tracker.gazellegames.net"
+            - "jpopsuki.eu"
+          check_music_only: true
+          auto_start_torrents: true
+          notification_urls: []
+
+        linking:
+          enable_linking: true
+          link_dirs:
+            - "/medias/downloads/complete/-nemorosa-link"
+          link_type: "hardlink"
+
+        server:
+          host: null
+          port: 8256
+          api_key: {server_api_key}
+          search_cadence: "1 day"
+          cleanup_cadence: "1 day"
+
+        downloader:
+          - type: "qbittorrent"
+            url: "http://{qbit_host}:{qbit_port}/"
+            api_key: "{qbit_api_key}"
+            username: "{qbit_username}"
+            password: "{qbit_password}"
+            torrents_dir: ""
+            label: "nemorosa-link"
+            tags:
+              - "nemorosa-link"
+            use_unified_labels: true
+            duplicate_categories: false
+
+        target_site: []
+        """
+    ).lstrip()
+
+    target_sites = textwrap.dedent(
+        f"""
+        target_site:
+          - server: "https://redacted.sh"
+            api_key: "{red_apikey}"
+          - server: "https://orpheus.network"
+            api_key: "{ops_apikey}"
+          - server: "https://dicmusic.com"
+            cookie: "{dic_session}"
+          - server: "https://gazellegames.net"
+            api_key: "{ggn_apikey}"
+          - server: "https://jpopsuki.eu"
+            cookie: "{jpop_cookie}"
+        """
+    )
+
+    (render_dir / "config.yml").write_text(config.replace("target_site: []", target_sites), encoding="utf-8")
+    '
+
+    exec nemorosa --server --config /app/config/config.yml
