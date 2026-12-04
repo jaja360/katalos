@@ -136,11 +136,6 @@ spec:
         default_policy: deny
         rules:
         - domain:
-          - qbit.${DOMAIN_0}
-          policy: two_factor
-          subject:
-            - group:all_access
-        - domain:
           - sonarr.${DOMAIN_0}
           - radarr.${DOMAIN_0}
           - lidarr.${DOMAIN_0}
@@ -152,12 +147,6 @@ spec:
           policy: bypass
           resources:
             - ^/api([/?].*)?$
-        - domain:
-          - nextcloud.${DOMAIN_0}
-          - calibreweb.${DOMAIN_0}
-          policy: two_factor
-          subject:
-            - group:nextcloud_users
         - domain:
           - "*.${DOMAIN_0}"
           policy: two_factor
@@ -209,6 +198,14 @@ spec:
         consentMode: pre-configured
         preConfiguredConsentDuration: '1 year'
         tokenEndpointAuthMethod: client_secret_post
+      shelfmark:
+        name: Shelfmark
+        secretHash: ${AUTHELIA_SHELFMARK_CLIENT_SECRET_HASH}
+        redirectURIs:
+          - https://shelfmark.${DOMAIN_0}/api/auth/oidc/callback
+        authorizationPolicy: shelfmark
+        consentMode: pre-configured
+        preConfiguredConsentDuration: '1 year'
     secret:
       authelia-configfile:
         enabled: true
@@ -250,7 +247,12 @@ spec:
                     default_policy: deny
                     rules:
                       - policy: two_factor
-                        subject: 'user:jgareau'
+                        subject: 'group:all_access'
+                  shelfmark:
+                    default_policy: deny
+                    rules:
+                      - policy: two_factor
+                        subject: 'group:all_access'
                 clients:
             {{- range $id, $c := .Values.oidcClients }}
             {{- if not $c.secretHash }}

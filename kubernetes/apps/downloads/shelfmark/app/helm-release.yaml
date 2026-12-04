@@ -87,3 +87,7 @@ spec:
             main:
               env:
                 INGEST_DIR: /medias/downloads/watch_books
+                AUTH_METHOD: oidc
+                OIDC_DISCOVERY_URL: https://auth.${DOMAIN_0}/.well-known/openid-configuration
+                OIDC_CLIENT_ID: shelfmark
+                OIDC_CLIENT_SECRET: ${SHELFMARK_OIDC_CLIENT_SECRET}
