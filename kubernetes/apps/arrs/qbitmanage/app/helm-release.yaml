@@ -26,6 +26,14 @@ spec:
     remediation:
       retries: 3
   values:
+    securityContext:
+      container:
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsGroup: 568
+        runAsUser: 568
+      pod:
+        fsGroup: 568
     service:
       main:
         enabled: true
