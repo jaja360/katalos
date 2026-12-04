@@ -55,14 +55,6 @@ spec:
         mountPath: /medias
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
-    securityContext:
-      container:
-        readOnlyRootFilesystem: false
-        runAsNonRoot: true
-        runAsGroup: 568
-        runAsUser: 568
-      pod:
-        fsGroup: 568
     service:
       main:
         type: LoadBalancer
