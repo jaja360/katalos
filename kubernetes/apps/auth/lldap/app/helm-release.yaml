@@ -65,9 +65,9 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
               cacheCapacity: 1Gi
     service:
       ldap:
@@ -84,9 +84,9 @@ spec:
         integrations:
           envoy:
             enabled: true
-            # auth:
-            #   type: authelia
-            #   internalHost: authelia.authelia.svc.cluster.local:9091
+            auth:
+              type: authelia
+              internalHost: authelia.authelia.svc.cluster.local:9091
           certManager:
             enabled: true
             certificateIssuer: domain-0-le-prod

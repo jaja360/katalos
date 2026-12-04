@@ -7,4 +7,5 @@ resources:
   - media
   - networking
   - observability
+  - services
   - system
