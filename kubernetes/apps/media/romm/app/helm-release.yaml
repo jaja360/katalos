@@ -75,9 +75,9 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
               cacheCapacity: 1Gi
       assets:
         size: 1Gi
@@ -89,9 +89,9 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
               cacheCapacity: 1Gi
       resources:
         size: 50Gi
@@ -103,9 +103,9 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
               cacheCapacity: 1Gi
       library:
         type: nfs

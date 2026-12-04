@@ -66,9 +66,9 @@ spec:
             credentials: backblaze
             cleanupCachePVC: true
             dest:
-              enabled: true
-            src:
               enabled: false
+            src:
+              enabled: true
               cacheCapacity: 1Gi
       postgres-run:
         enabled: true
