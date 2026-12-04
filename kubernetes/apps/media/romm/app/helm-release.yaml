@@ -60,6 +60,10 @@ spec:
             serverName: romm-cnpg-main-pg18
             credentials: backblaze
             destinationPath: s3://${BACKBLAZE_BUCKET}/romm/cnpg
+      valkey:
+        persistence:
+          data:
+            size: 1Gi
     persistence:
       config:
         size: 1Gi
