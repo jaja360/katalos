@@ -82,6 +82,7 @@ spec:
               enabled: true
               custom:
                 key: ${SONARR_APIKEY}
+                url: http://sonarr.sonarr.svc.cluster.local:8989
     metrics:
       main:
         enabled: false

@@ -126,14 +126,14 @@ spec:
           certManager:
             enabled: true
             certificateIssuer: domain-0-le-prod
-          # homepage:
-          #   enabled: true
-          #   group: Misc
-          #   name: Plex
-          #   widget:
-          #     enabled: true
-          #     custom:
-          #       key: ${PLEX_TOKEN}
+          homepage:
+            enabled: true
+            group: Misc
+            name: Plex
+            widget:
+              enabled: true
+              custom:
+                key: ${PLEX_TOKEN}
     plex:
       serverIP: ${PLEX_IP}
     workload:
