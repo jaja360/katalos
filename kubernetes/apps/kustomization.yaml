@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - arrs
   - auth
+  - downloads
   - flux-system
   - kube-system
   - media
