@@ -59,7 +59,6 @@ spec:
           password: ${CNPG_PASSWD}
         operator:
           mode: recovery
-          pgVersion: 18
           cluster:
             instances: 1
             singleNode: true
