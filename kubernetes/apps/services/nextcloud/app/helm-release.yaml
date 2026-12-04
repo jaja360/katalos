@@ -1,0 +1,179 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nextcloud
+  namespace: nextcloud
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: nextcloud
+      version: 50.0.2
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    persistence:
+      config:
+        size: 1Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: config
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              cacheCapacity: 1Gi
+              trigger:
+                schedule: 0 9 * * *
+      html:
+        size: 8Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: html
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              cacheCapacity: 1Gi
+              trigger:
+                schedule: 0 9 * * *
+      data:
+        enabled: true
+        type: nfs
+        path: ${NFS_NEXTCLOUD_PATH}
+        server: ${NFS_SERVER}
+      nasdata:
+        enabled: true
+        type: nfs
+        mountPath: /mnt/nas-data
+        path: ${NFS_DATA_PATH}
+        server: ${NFS_SERVER}
+        readOnly: true
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: nextcloud
+          postgresqlDatabase: nextcloud
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          pgVersion: 18
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 32Gi
+            walStorage:
+              size: 4Gi
+            postgresql:
+              shared_buffers: "1GB"
+              effective_cache_size: "3GB"
+              maintenance_work_mem: "256MB"
+              work_mem: "8MB"
+              random_page_cost: "2.0"
+              max_connections: "100"
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                cpu: "4"
+                memory: 4Gi
+          backups:
+            serverName: nextcloud-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+          recovery:
+            serverName: nextcloud-cnpg-main-pg18
+            credentials: backblaze
+      valkey:
+        enabled: true
+        depconfig:
+          password: ${CNPG_PASSWD}
+        persistence:
+          data:
+            size: 1Gi
+    service:
+      main:
+        type: LoadBalancer
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "nextcloud.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            group: Misc
+            name: "Nextcloud"
+            widget:
+              enabled: true
+              custom:
+                key: ${NEXTCLOUD_NC_TOKEN}
+    nextcloud:
+      credentials:
+        initialAdminUser: ${NEXTCLOUD_ADMIN_USER}
+        initialAdminPassword: ${NEXTCLOUD_ADMIN_PASSWD}
+      general:
+        accessIP: ${ENVOY_IP}
+        default_phone_region: CA
+      previews:
+        providers:
+          - PNG
+          - JPEG
+          - BMP
+          - GIF
+          - Krita
+          - MarkDown
+          - MP3
+          - OpenDocument
+          - TXT
+          - XBitmap
+      clamav:
+        enabled: false
+      collabora:
+        enabled: true
+        username: ${NEXTCLOUD_ADMIN_USER}
+        password: ${NEXTCLOUD_ADMIN_PASSWD}
+        dictionaries:
+          - en_US
+          - fr_CA
