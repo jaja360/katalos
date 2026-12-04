@@ -1,0 +1,177 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: soju
+  namespace: soju
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: app-template
+      version: 22.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    image:
+      repository: codeberg.org/emersion/soju
+      pullPolicy: IfNotPresent
+      tag: v0.11.1
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: soju
+          postgresqlDatabase: soju
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 20Gi
+            walStorage:
+              size: 4Gi
+          backups:
+            serverName: soju-app-template-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+          recovery:
+            serverName: soju-app-template-cnpg-main-pg18
+            credentials: backblaze
+    persistence:
+      config:
+        enabled: true
+        type: configmap
+        objectName: config
+        defaultMode: "0644"
+        mountPath: /etc/soju/config
+        subPath: config
+      uploads:
+        enabled: true
+        type: pvc
+        size: 2Gi
+        mountPath: /uploads
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: uploads
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: true
+            src:
+              enabled: false
+              cacheCapacity: 1Gi
+    service:
+      main:
+        enabled: true
+        type: LoadBalancer
+        ports:
+          main:
+            enabled: true
+            port: 6697
+            protocol: tcp
+      http:
+        enabled: true
+        type: LoadBalancer
+        ports:
+          http:
+            enabled: true
+            port: 8080
+            protocol: http
+    configmap:
+      config:
+        enabled: true
+        data:
+          config: |
+            listen irc+insecure://0.0.0.0:6697
+            listen http+insecure://0.0.0.0:8080
+
+            hostname irc.${DOMAIN_0}
+            http-ingress https://irc.${DOMAIN_0}
+            title "IRC"
+
+            db postgres "host=soju-app-template-cnpg-main-rw dbname=soju sslmode=require"
+            message-store db
+
+            file-upload fs /uploads
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              args:
+                - -config
+                - /etc/soju/config
+              env:
+                PGUSER:
+                  secretKeyRef:
+                    name: cnpg-main-user
+                    key: username
+                PGPASSWORD:
+                  secretKeyRef:
+                    name: cnpg-main-user
+                    key: password
+              probes:
+                liveness:
+                  enabled: true
+                  type: tcp
+                  port: 6697
+                readiness:
+                  enabled: true
+                  type: tcp
+                  port: 6697
+                startup:
+                  enabled: true
+                  type: tcp
+                  port: 6697
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "irc.${DOMAIN_0}"
+        targetSelector:
+          http: http
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+      irc:
+        enabled: true
+        primary: false
+        kind: TLSRoute
+        parentRefs:
+          - name: envoy-external
+            namespace: envoy-gateway
+            sectionName: irc
+        hostnames:
+          - "irc.${DOMAIN_0}"

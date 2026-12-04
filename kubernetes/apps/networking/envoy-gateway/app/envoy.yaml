@@ -73,6 +73,18 @@ spec:
         certificateRefs:
           - kind: Secret
             name: certificate-issuer-domain-0-wildcard
+    - name: irc
+      protocol: TLS
+      port: 6697
+      hostname: "*.${DOMAIN_0}"
+      allowedRoutes:
+        namespaces:
+          from: All
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: certificate-issuer-domain-0-wildcard
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy
