@@ -36,7 +36,6 @@ spec:
         url: "${BACKBLAZE_URL}"
     image:
       repository: codeberg.org/emersion/soju
-      pullPolicy: IfNotPresent
       tag: v0.11.1
     dependencies:
       postgresql:
@@ -89,11 +88,9 @@ spec:
               cacheCapacity: 1Gi
     service:
       main:
-        enabled: true
         type: LoadBalancer
         ports:
           main:
-            enabled: true
             port: 6697
             protocol: tcp
       http:
@@ -139,15 +136,12 @@ spec:
                     key: password
               probes:
                 liveness:
-                  enabled: true
                   type: tcp
                   port: 6697
                 readiness:
-                  enabled: true
                   type: tcp
                   port: 6697
                 startup:
-                  enabled: true
                   type: tcp
                   port: 6697
     route:
@@ -167,7 +161,6 @@ spec:
             certificateIssuer: domain-0-le-prod
       irc:
         enabled: true
-        primary: false
         kind: TLSRoute
         parentRefs:
           - name: envoy-external
