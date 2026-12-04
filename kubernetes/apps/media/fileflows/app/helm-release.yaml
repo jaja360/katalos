@@ -69,12 +69,7 @@ spec:
         mountPath: /temp
     securityContext:
       container:
-        readOnlyRootFilesystem: true
-        runAsNonRoot: true
-        runAsGroup: 568
-        runAsUser: 568
-      pod:
-        fsGroup: 568
+        privileged: false
     service:
       main:
         type: LoadBalancer
