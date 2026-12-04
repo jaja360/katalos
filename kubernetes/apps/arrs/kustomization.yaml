@@ -11,3 +11,4 @@ resources:
   - sabnzbd/ks.yaml
   - slskd/ks.yaml
   - sonarr/ks.yaml
+  - whisparr/ks.yaml
