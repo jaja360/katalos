@@ -4,6 +4,7 @@ resources:
   - arrs
   - auth
   - downloads
+  - external
   - flux-system
   - kube-system
   - media
