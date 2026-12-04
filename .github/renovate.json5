@@ -6,6 +6,13 @@
   ],
   "packageRules": [
     {
+      "description": "cnpg-timescaledb image",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/cloudnative-pg/postgresql"],
+      "matchFileNames": [".github/cnpg-timescaledb/Dockerfile"],
+      "enabled": false
+    },
+    {
       "description": "Talos",
       "matchDatasources": [ "github-releases" ],
       "matchPackageNames": [ "siderolabs/talos" ],

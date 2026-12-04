@@ -1,0 +1,110 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tracearr
+  namespace: tracearr
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: tracearr
+      version: 9.1.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: tracearr
+          postgresqlDatabase: tracearr
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          cluster:
+            imageName: ghcr.io/jaja360/cnpg-postgresql-timescale:18.7-ts2.32.1@sha256:613e959afa1dabc714478872e23211e39aa2496abb6feee3d847c953d94e3a52
+            instances: 1
+            singleNode: true
+            storage:
+              size: 32Gi
+            walStorage:
+              size: 8Gi
+            preloadLibraries:
+              - timescaledb
+            postgresql:
+              max_locks_per_transaction: "1024"
+          backups:
+            serverName: tracearr-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+          recovery:
+            serverName: tracearr-cnpg-main-pg18
+            credentials: backblaze
+      valkey:
+        enabled: true
+        persistence:
+          data:
+            size: 1Gi
+    service:
+      main:
+        type: LoadBalancer
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              env:
+                BETTER_AUTH_URL: https://tracearr.${DOMAIN_0}
+    secret:
+      env-secrets:
+        enabled: true
+        data:
+          JWT_SECRET: "${TRACEARR_JWT_SECRET}"
+          COOKIE_SECRET: "${TRACEARR_COOKIE_SECRET}"
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "tracearr.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+            auth:
+              type: "authelia"
+              internalHost: "authelia.authelia.svc.cluster.local:9091"
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            group: Misc
+            name: tracearr
+            widget:
+              enabled: true
+              custom:
+                key: ${TRACEARR_APIKEY}

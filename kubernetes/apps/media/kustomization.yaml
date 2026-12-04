@@ -4,3 +4,4 @@ resources:
   - fileflows/ks.yaml
   - plex-auto-languages/ks.yaml
   - plex/ks.yaml
+  - romm/ks.yaml
