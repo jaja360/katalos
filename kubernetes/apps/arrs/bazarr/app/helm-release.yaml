@@ -63,13 +63,6 @@ spec:
         memory: 1Gi
       limits:
         memory: 4Gi
-    workload:
-      main:
-        podSpec:
-          containers:
-            main:
-              env:
-                MALLOC_ARENA_MAX: "2"
     route:
       main:
         enabled: true
