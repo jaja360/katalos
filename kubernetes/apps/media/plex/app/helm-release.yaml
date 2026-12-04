@@ -149,3 +149,4 @@ spec:
                 requests:
                   cpu: 4000m
                   memory: 2Gi
+                  nvidia.com/gpu: 1

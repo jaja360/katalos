@@ -95,10 +95,14 @@ spec:
             name: FileFlows
             widget:
               enabled: false
-    # Temporarily disabled while Talos is upgraded without NVIDIA extensions.
-    # resources:
-    #   limits:
-    #     nvidia.com/gpu: 1
     workload:
       main:
         replicas: 1
+        podSpec:
+          containers:
+            main:
+              resources:
+                limits:
+                  nvidia.com/gpu: 1
+                requests:
+                  nvidia.com/gpu: 1
