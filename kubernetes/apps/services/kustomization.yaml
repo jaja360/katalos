@@ -3,6 +3,13 @@ kind: Kustomization
 resources:
   - ergo/ks.yaml
   - homepage/ks.yaml
+  - kat-irc/ks.yaml
+  - libredb-studio/ks.yaml
+  - nextcloud/ks.yaml
+  - oleafly/ks.yaml
+  - omni-tools/ks.yaml
+  - qui/ks.yaml
   - soju/ks.yaml
   - static-web-server/ks.yaml
   - bentopdf/ks.yaml
+  - vaultwarden/ks.yaml

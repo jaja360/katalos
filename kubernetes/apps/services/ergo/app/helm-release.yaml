@@ -36,7 +36,6 @@ spec:
         url: "${BACKBLAZE_URL}"
     image:
       repository: ghcr.io/ergochat/ergo
-      pullPolicy: IfNotPresent
       tag: v2.19.1
     service:
       main:

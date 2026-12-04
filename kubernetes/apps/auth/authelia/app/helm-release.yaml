@@ -291,7 +291,6 @@ spec:
     waitImage:
       repository: docker.io/library/bash
       tag: "5.3"
-      pullPolicy: IfNotPresent
     workload:
       main:
         replicas: 1

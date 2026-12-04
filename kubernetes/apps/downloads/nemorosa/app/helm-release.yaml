@@ -28,15 +28,7 @@ spec:
   values:
     image:
       repository: ghcr.io/kyokomiki/nemorosa
-      pullPolicy: IfNotPresent
       tag: 0.5.1
-    securityContext:
-      container:
-        runAsNonRoot: true
-        runAsGroup: 568
-        runAsUser: 568
-      pod:
-        fsGroup: 568
     service:
       main:
         enabled: true
