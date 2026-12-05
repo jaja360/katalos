@@ -1,0 +1,109 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: grimmory-mariadb-backup
+  namespace: grimmory
+spec:
+  schedule: "15 4 * * *"
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 568
+            runAsGroup: 568
+            fsGroup: 568
+          initContainers:
+            - name: dump
+              image: oci.trueforge.org/containerforge/mariadb-client:13.0.2@sha256:c6f01866f536935c8decda4f31038f636a93f70d4338e23c6e91426218ec13c8
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - |
+                  umask 077
+                  trap 'rm -f /tmp/client.cnf' EXIT
+                  printf '[client]\nhost=%s\nport=3306\nuser=grimmory\npassword=%s\n' \
+                    "$MARIADB_HOST" "$MARIADB_PASSWORD" > /tmp/client.cnf
+                  mariadb-dump \
+                    --defaults-extra-file=/tmp/client.cnf \
+                    --single-transaction \
+                    --quick \
+                    --default-character-set=utf8mb4 \
+                    --databases grimmory > /backup/grimmory.sql
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: MARIADB_HOST
+                  valueFrom:
+                    secretKeyRef:
+                      name: grimmory-mariadbcreds
+                      key: plainhost
+                - name: MARIADB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: grimmory-mariadbcreds
+                      key: mariadb-password
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: restic
+              image: restic/restic:0.18.0@sha256:4cf4a61ef9786f4de53e9de8c8f5c040f33830eb0a10bf3d614410ee2fcb6120
+              command:
+                - /bin/sh
+                - -ec
+              args:
+                - |
+                  if ! restic cat config >/dev/null 2>&1; then
+                    restic init
+                  fi
+                  restic backup \
+                    --host grimmory-mariadb \
+                    --tag scheduled \
+                    /backup/grimmory.sql
+                  restic forget \
+                    --keep-daily 5 \
+                    --keep-weekly 4 \
+                    --keep-monthly 3 \
+                    --keep-yearly 1 \
+                    --prune
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RESTIC_CACHE_DIR
+                  value: /tmp/restic-cache
+              envFrom:
+                - secretRef:
+                    name: grimmory-mariadb-backup
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}

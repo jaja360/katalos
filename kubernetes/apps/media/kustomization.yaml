@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - fileflows/ks.yaml
+  - grimmory/ks.yaml
   - plex-auto-languages/ks.yaml
   - plex/ks.yaml
   - romm/ks.yaml

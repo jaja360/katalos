@@ -68,9 +68,6 @@ spec:
         integrations:
           envoy:
             enabled: true
-            auth:
-              type: "authelia"
-              internalHost: "authelia.authelia.svc.cluster.local:9091"
           certManager:
             enabled: true
             certificateIssuer: domain-0-le-prod
@@ -91,3 +88,5 @@ spec:
                 OIDC_DISCOVERY_URL: https://auth.${DOMAIN_0}/.well-known/openid-configuration
                 OIDC_CLIENT_ID: shelfmark
                 OIDC_CLIENT_SECRET: ${SHELFMARK_OIDC_CLIENT_SECRET}
+                OIDC_USE_ADMIN_GROUP: "true"
+                OIDC_ADMIN_GROUP: all_access

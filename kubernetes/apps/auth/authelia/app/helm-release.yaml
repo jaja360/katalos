@@ -158,30 +158,23 @@ spec:
         secretHash: ${AUTHELIA_OLEAFLY_CLIENT_SECRET_HASH}
         redirectURIs:
           - https://oleafly.${DOMAIN_0}/auth/callback/authelia
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
       qbitmanage:
         name: qBit Manage
         secretHash: ${AUTHELIA_QBITMANAGE_CLIENT_SECRET_HASH}
         redirectURIs:
           - https://qbitmanage.${DOMAIN_0}/auth/oidc/callback
-        authorizationPolicy: qbitmanage
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
+        authorizationPolicy: all_access_only
       qui:
         name: qui
         secretHash: ${AUTHELIA_QUI_CLIENT_SECRET_HASH}
         redirectURIs:
           - https://qui.${DOMAIN_0}/api/auth/oidc/callback
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
+        authorizationPolicy: all_access_only
       romm:
         name: RomM
         secretHash: ${AUTHELIA_ROMM_CLIENT_SECRET_HASH}
         redirectURIs:
           - https://romm.${DOMAIN_0}/api/oauth/openid
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
       nextcloud:
         name: Nextcloud
         secretHash: ${AUTHELIA_NEXTCLOUD_CLIENT_SECRET_HASH}
@@ -195,17 +188,24 @@ spec:
           - profile
           - email
           - nc_identity
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
         tokenEndpointAuthMethod: client_secret_post
       shelfmark:
         name: Shelfmark
         secretHash: ${AUTHELIA_SHELFMARK_CLIENT_SECRET_HASH}
         redirectURIs:
           - https://shelfmark.${DOMAIN_0}/api/auth/oidc/callback
-        authorizationPolicy: shelfmark
-        consentMode: pre-configured
-        preConfiguredConsentDuration: '1 year'
+        claimsPolicy: with_groups
+        scopes:
+          - openid
+          - profile
+          - email
+          - groups
+      grimmory:
+        name: Grimmory
+        secretHash: ${AUTHELIA_GRIMMORY_CLIENT_SECRET_HASH}
+        redirectURIs:
+          - https://grimmory.${DOMAIN_0}/oauth2-callback
+        tokenEndpointAuthMethod: client_secret_post
     secret:
       authelia-configfile:
         enabled: true
@@ -227,6 +227,14 @@ spec:
                       - preferred_username
                       - name
                       - picture
+                  with_groups:
+                    id_token:
+                      - email
+                      - email_verified
+                      - preferred_username
+                      - name
+                      - picture
+                      - groups
                   nextcloud:
                     id_token:
                       - nc_uid
@@ -243,12 +251,7 @@ spec:
                     rules:
                       - policy: deny
                         subject: 'user:admin'
-                  qbitmanage:
-                    default_policy: deny
-                    rules:
-                      - policy: two_factor
-                        subject: 'group:all_access'
-                  shelfmark:
+                  all_access_only:
                     default_policy: deny
                     rules:
                       - policy: two_factor
@@ -277,12 +280,8 @@ spec:
                     response_types:
                       - code
                     token_endpoint_auth_method: {{ $c.tokenEndpointAuthMethod | default "client_secret_basic" }}
-            {{- with $c.consentMode }}
-                    consent_mode: {{ . | quote }}
-            {{- end }}
-            {{- with $c.preConfiguredConsentDuration }}
-                    pre_configured_consent_duration: {{ . | quote }}
-            {{- end }}
+                    consent_mode: {{ $c.consentMode | default "pre-configured" | quote }}
+                    pre_configured_consent_duration: {{ $c.preConfiguredConsentDuration | default "1 year" | quote }}
             {{- end }}
       env-secrets:
         enabled: true
@@ -306,23 +305,3 @@ spec:
                 - bash
                 - -c
                 - until (echo > /dev/tcp/lldap-ldap.lldap.svc.cluster.local/3890) 2>/dev/null; do echo "waiting for lldap"; sleep 5; done
-              resources:
-                requests:
-                  cpu: 10m
-                  memory: 50Mi
-                limits:
-                  cpu: 500m
-                  memory: 512Mi
-              securityContext:
-                runAsNonRoot: true
-                runAsUser: 568
-                runAsGroup: 568
-                readOnlyRootFilesystem: true
-                allowPrivilegeEscalation: false
-                privileged: false
-                seccompProfile:
-                  type: RuntimeDefault
-                capabilities:
-                  add: []
-                  drop:
-                    - ALL

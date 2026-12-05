@@ -1,0 +1,143 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grimmory
+  namespace: grimmory
+spec:
+  interval: 15m
+  releaseName: grimmory
+  targetNamespace: grimmory
+  chart:
+    spec:
+      chart: app-template
+      version: 22.0.0
+      sourceRef:
+        kind: HelmRepository
+        name: truecharts
+        namespace: flux-system
+  timeout: 20m
+  maxHistory: 3
+  driftDetection:
+    mode: warn
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    image:
+      repository: ghcr.io/grimmory-tools/grimmory
+      tag: v3.5.1
+    credentials:
+      backblaze:
+        type: s3
+        accessKey: "${BACKBLAZE_ID}"
+        bucket: "${BACKBLAZE_BUCKET}"
+        encrKey: "${BACKBLAZE_ENCR_KEY}"
+        secretKey: "${BACKBLAZE_KEY}"
+        url: "${BACKBLAZE_URL}"
+    dependencies:
+      mariadb:
+        enabled: true
+        depconfig:
+          mariadbUsername: grimmory
+          mariadbDatabase: grimmory
+          password: ${CNPG_PASSWD}
+          rootPassword: ${CNPG_PASSWD}
+        persistence:
+          data:
+            enabled: true
+            size: 8Gi
+        service:
+          main:
+            type: ClusterIP
+    service:
+      main:
+        ports:
+          main:
+            port: 6060
+    persistence:
+      data:
+        enabled: true
+        size: 1Gi
+        mountPath: /app/data
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: data
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: false
+            src:
+              enabled: true
+              cacheCapacity: 1Gi
+      books:
+        enabled: true
+        type: nfs
+        server: ${NFS_SERVER}
+        path: ${NFS_MEDIAS_PATH}/books
+        mountPath: /books
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "grimmory.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            group: Misc
+            name: Grimmory
+            description: Ebook and audiobook library
+            icon: https://raw.githubusercontent.com/grimmory-tools/grimmory/v3.5.1/assets/logo.svg
+            widget:
+              enabled: false
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              command:
+                - java
+              args:
+                - -jar
+                - /app/app.jar
+              env:
+                HOME: /tmp
+                DATABASE_HOST:
+                  secretKeyRef:
+                    name: '{{ printf "%s-mariadbcreds" .Release.Name }}'
+                    key: plainhost
+                    expandObjectName: false
+                DATABASE_PORT: "3306"
+                DATABASE_NAME: grimmory
+                DATABASE_USERNAME: grimmory
+                DATABASE_PASSWORD:
+                  secretKeyRef:
+                    name: '{{ printf "%s-mariadbcreds" .Release.Name }}'
+                    key: mariadb-password
+                    expandObjectName: false
+              probes:
+                liveness:
+                  type: http
+                  path: /api/v1/healthcheck
+                  port: 6060
+                readiness:
+                  type: http
+                  path: /api/v1/healthcheck
+                  port: 6060
+                startup:
+                  type: http
+                  path: /api/v1/healthcheck
+                  port: 6060
