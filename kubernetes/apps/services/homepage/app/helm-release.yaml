@@ -26,6 +26,11 @@ spec:
     remediation:
       retries: 3
   values:
+    securityContext:
+      pod:
+        sysctls:
+          - name: net.ipv4.ping_group_range
+            value: "568 568"
     service:
       main:
         type: LoadBalancer

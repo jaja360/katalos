@@ -73,5 +73,6 @@ spec:
             widget:
               enabled: true
               type: unifi
+              url: https://external-service-router.external-service.svc.cluster.local
               custom:
                 key: "${UNIFI_APIKEY}"
