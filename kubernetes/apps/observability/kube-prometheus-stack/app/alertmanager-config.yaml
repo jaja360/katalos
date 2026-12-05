@@ -1,0 +1,149 @@
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: katalos
+  namespace: kube-prometheus-stack
+spec:
+  route:
+    receiver: sink
+    routes:
+      - receiver: healthchecks
+        matchers:
+          - name: alertname
+            value: Watchdog
+            matchType: "="
+        groupBy:
+          - cluster
+          - alertname
+        groupWait: 0s
+        groupInterval: 1m
+        repeatInterval: 1m
+        continue: false
+      - receiver: incident
+        matchers:
+          - name: notify
+            value: katalos
+            matchType: "="
+        groupBy:
+          - cluster
+          - incident
+          - namespace
+          - workload
+          - workload_type
+          - persistentvolumeclaim
+          - kubernetes_node
+          - device
+          - mountpoint
+          - node
+          - kind
+          - name
+        groupWait: 1m
+        groupInterval: 5m
+        repeatInterval: 24h
+        continue: false
+  inhibitRules:
+    - sourceMatch:
+        - name: severity
+          value: critical
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: workload
+          matchType: "="
+        - name: alertname
+          value: KatalosDeploymentUnavailable
+          matchType: "="
+      targetMatch:
+        - name: severity
+          value: warning
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: workload
+          matchType: "="
+        - name: alertname
+          value: KatalosWorkloadCrashLooping
+          matchType: "="
+      equal:
+        - cluster
+        - namespace
+        - workload
+        - workload_type
+    - sourceMatch:
+        - name: severity
+          value: critical
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: pvc
+          matchType: "="
+      targetMatch:
+        - name: severity
+          value: warning
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: pvc
+          matchType: "="
+      equal:
+        - cluster
+        - namespace
+        - persistentvolumeclaim
+    - sourceMatch:
+        - name: severity
+          value: critical
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: filesystem
+          matchType: "="
+      targetMatch:
+        - name: severity
+          value: warning
+          matchType: "="
+        - name: notify
+          value: katalos
+          matchType: "="
+        - name: incident
+          value: filesystem
+          matchType: "="
+      equal:
+        - cluster
+        - kubernetes_node
+        - device
+        - mountpoint
+  receivers:
+    - name: sink
+    - name: healthchecks
+      webhookConfigs:
+        - urlSecret:
+            name: alertmanager-secret
+            key: HEALTHCHECKS_PING_URL
+          sendResolved: false
+    - name: incident
+      emailConfigs:
+        - to: "${EMAIL_GMAIL}"
+          from: "${EMAIL_GMAIL}"
+          smarthost: smtp.gmail.com:587
+          authUsername: "${EMAIL_GMAIL}"
+          authPassword:
+            name: alertmanager-secret
+            key: EMAIL_GMAIL_PASSWD
+          requireTLS: true
+          sendResolved: true
+      discordConfigs:
+        - apiURL:
+            name: alertmanager-secret
+            key: ALERTMANAGER_DISCORD_WEBHOOK
+          sendResolved: true

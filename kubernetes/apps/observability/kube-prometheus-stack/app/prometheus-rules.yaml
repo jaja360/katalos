@@ -1,0 +1,237 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: katalos-alerts
+  namespace: kube-prometheus-stack
+spec:
+  groups:
+    - name: katalos.workloads
+      rules:
+        - alert: KatalosDeploymentUnavailable
+          expr: |
+            (
+              max by (namespace, deployment) (kube_deployment_spec_replicas) > 0
+            )
+            and on (namespace, deployment)
+            (
+              max by (namespace, deployment) (kube_deployment_status_replicas_ready) == 0
+            )
+          for: 5m
+          labels:
+            notify: katalos
+            severity: critical
+            incident: workload
+            workload: '{{ $labels.deployment }}'
+            workload_type: deployment
+          annotations:
+            summary: 'Deployment {{ $labels.namespace }}/{{ $labels.deployment }} has no ready replicas'
+            description: 'The Deployment has requested replicas but has had zero ready replicas continuously for 5 minutes.'
+
+        - record: katalos:pod_crashlooping:workload
+          expr: |
+            (
+              max by (namespace, pod) (
+                max_over_time(
+                  kube_pod_container_status_waiting_reason{
+                    reason="CrashLoopBackOff",
+                    job="kube-state-metrics"
+                  }[5m]
+                ) > 0
+              )
+              * on (namespace, pod) group_left (workload, workload_type)
+              topk by (namespace, pod) (
+                1,
+                max by (namespace, pod, workload, workload_type) (
+                  namespace_workload_pod:kube_pod_owner:relabel
+                )
+              )
+            )
+            or on (namespace, pod)
+            label_replace(
+              label_replace(
+                max by (namespace, pod) (
+                  max_over_time(
+                    kube_pod_container_status_waiting_reason{
+                      reason="CrashLoopBackOff",
+                      job="kube-state-metrics"
+                    }[5m]
+                  ) > 0
+                ),
+                "workload", "$1", "pod", "(.+)"
+              ),
+              "workload_type", "pod", "pod", "(.+)"
+            )
+
+        - alert: KatalosWorkloadCrashLooping
+          expr: |
+            max by (namespace, workload, workload_type) (
+              katalos:pod_crashlooping:workload
+            ) > 0
+          for: 5m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: workload
+          annotations:
+            summary: 'Workload {{ $labels.namespace }}/{{ $labels.workload }} is crash looping'
+            description: 'At least one pod belonging to this workload has reported CrashLoopBackOff during the preceding 5 minutes.'
+
+    - name: katalos.storage
+      rules:
+        - record: katalos:pvc_utilization:ratio
+          expr: |
+            max by (namespace, persistentvolumeclaim) (
+              1 -
+              (
+                kubelet_volume_stats_available_bytes
+                /
+                kubelet_volume_stats_capacity_bytes
+              )
+              and
+              kubelet_volume_stats_capacity_bytes > 0
+            )
+
+        - record: katalos:filesystem_utilization:ratio
+          expr: |
+            max by (kubernetes_node, device, mountpoint) (
+              1 -
+              (
+                (
+                  node_filesystem_avail_bytes{
+                    job="node-exporter",
+                    fstype=~"ext[234]|xfs|btrfs|zfs"
+                  }
+                  /
+                  node_filesystem_size_bytes{
+                    job="node-exporter",
+                    fstype=~"ext[234]|xfs|btrfs|zfs"
+                  }
+                )
+                and
+                node_filesystem_size_bytes{
+                  job="node-exporter",
+                  fstype=~"ext[234]|xfs|btrfs|zfs"
+                } > 0
+                and
+                node_filesystem_readonly{
+                  job="node-exporter",
+                  fstype=~"ext[234]|xfs|btrfs|zfs"
+                } == 0
+              )
+            )
+
+        - alert: KatalosPersistentVolumeClaimFillingUpWarning
+          expr: katalos:pvc_utilization:ratio >= 0.90
+          for: 10m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: pvc
+          annotations:
+            summary: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is at least 90% full'
+            description: 'The persistent volume claim has been at least 90% utilized for 10 minutes.'
+
+        - alert: KatalosPersistentVolumeClaimFillingUpCritical
+          expr: katalos:pvc_utilization:ratio >= 0.95
+          for: 5m
+          labels:
+            notify: katalos
+            severity: critical
+            incident: pvc
+          annotations:
+            summary: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is at least 95% full'
+            description: 'The persistent volume claim has been at least 95% utilized for 5 minutes.'
+
+        - alert: KatalosFilesystemFillingUpWarning
+          expr: katalos:filesystem_utilization:ratio >= 0.90
+          for: 10m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: filesystem
+          annotations:
+            summary: 'Filesystem {{ $labels.mountpoint }} on {{ $labels.kubernetes_node }} is at least 90% full'
+            description: 'The writable filesystem has had at least 90% utilization for 10 minutes.'
+
+        - alert: KatalosFilesystemFillingUpCritical
+          expr: katalos:filesystem_utilization:ratio >= 0.95
+          for: 5m
+          labels:
+            notify: katalos
+            severity: critical
+            incident: filesystem
+          annotations:
+            summary: 'Filesystem {{ $labels.mountpoint }} on {{ $labels.kubernetes_node }} is at least 95% full'
+            description: 'The writable filesystem has had at least 95% utilization for 5 minutes.'
+
+    - name: katalos.nodes
+      rules:
+        - alert: KatalosNodeMemoryPressure
+          expr: max by (node) (kube_node_status_condition{condition="MemoryPressure", status="true"}) == 1
+          for: 10m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: node-pressure
+          annotations:
+            summary: 'Node {{ $labels.node }} is under memory pressure'
+            description: 'Kubernetes has reported MemoryPressure on this node continuously for 10 minutes.'
+
+        - alert: KatalosNodeDiskPressure
+          expr: max by (node) (kube_node_status_condition{condition="DiskPressure", status="true"}) == 1
+          for: 10m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: node-pressure
+          annotations:
+            summary: 'Node {{ $labels.node }} is under disk pressure'
+            description: 'Kubernetes has reported DiskPressure on this node continuously for 10 minutes.'
+
+    - name: katalos.control-plane
+      rules:
+        - alert: KatalosFluxReconciliationFailed
+          expr: |
+            label_replace(
+              max by (exported_namespace, kind, name) (
+                flux_resource_info{
+                  kind=~"Kustomization|HelmRelease",
+                  ready="False",
+                  suspended="False"
+                } == 1
+              ),
+              "namespace", "$1", "exported_namespace", "(.+)"
+            )
+          for: 15m
+          labels:
+            notify: katalos
+            severity: warning
+            incident: flux
+          annotations:
+            summary: 'Flux {{ $labels.kind }} {{ $labels.namespace }}/{{ $labels.name }} is not ready'
+            description: 'This unsuspended Flux resource has reported ready=False continuously for 15 minutes.'
+
+        - alert: KatalosAPIServerUnavailable
+          expr: max(up{job="apiserver"} or vector(0)) == 0
+          for: 5m
+          labels:
+            notify: katalos
+            severity: critical
+            incident: control-plane
+          annotations:
+            summary: Kubernetes API server is unavailable
+            description: 'No API server scrape targets are present or every API server scrape target is down for 5 minutes.'
+
+        - alert: KatalosEtcdUnavailable
+          expr: |
+            max(etcd_server_has_leader{job="kube-etcd"}) == 0
+            or
+            sum(up{job="kube-etcd"}) <= count(up{job="kube-etcd"}) / 2
+          for: 5m
+          labels:
+            notify: katalos
+            severity: critical
+            incident: control-plane
+          annotations:
+            summary: Etcd has no leader or has lost a majority of its scrape targets
+            description: 'Etcd reports no leader or no more than half of discovered etcd targets are up, continuously for 5 minutes.'

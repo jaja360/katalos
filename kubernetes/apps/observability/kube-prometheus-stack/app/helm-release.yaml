@@ -23,7 +23,14 @@ spec:
         forceConflicts: true
     cleanPrometheusOperatorObjectNames: true
     alertmanager:
-      enabled: false
+      enabled: true
+      alertmanagerSpec:
+        alertmanagerConfiguration:
+          name: katalos
+        alertmanagerConfigSelector:
+          matchLabels:
+            alertmanager-config: additional
+        alertmanagerConfigNamespaceSelector: null
     kubeEtcd:
       service:
         selector:
