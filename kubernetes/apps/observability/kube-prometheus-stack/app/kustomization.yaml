@@ -4,6 +4,7 @@ resources:
   - namespace.yaml
   - helm-release.yaml
   - route.yaml
+  - alertmanager-route.yaml
   - alertmanager-secret.yaml
   - alertmanager-config.yaml
   - prometheus-rules.yaml

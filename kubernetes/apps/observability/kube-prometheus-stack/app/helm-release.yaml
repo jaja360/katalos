@@ -25,6 +25,7 @@ spec:
     alertmanager:
       enabled: true
       alertmanagerSpec:
+        externalUrl: https://alertmanager.${DOMAIN_0}
         alertmanagerConfiguration:
           name: katalos
         alertmanagerConfigSelector:
