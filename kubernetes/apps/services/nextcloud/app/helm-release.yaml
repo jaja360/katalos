@@ -142,7 +142,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Services
             name: "Nextcloud"
             widget:
               enabled: true

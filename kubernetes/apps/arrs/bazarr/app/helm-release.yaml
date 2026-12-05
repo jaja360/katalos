@@ -58,11 +58,6 @@ spec:
     service:
       main:
         type: LoadBalancer
-    resources:
-      requests:
-        memory: 1Gi
-      limits:
-        memory: 4Gi
     route:
       main:
         enabled: true
@@ -90,3 +85,8 @@ spec:
     metrics:
       main:
         enabled: false
+    resources:
+      requests:
+        memory: 1Gi
+      limits:
+        memory: 4Gi

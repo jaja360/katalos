@@ -31,9 +31,6 @@ spec:
         sysctls:
           - name: net.ipv4.ping_group_range
             value: "568 568"
-    service:
-      main:
-        type: LoadBalancer
     credentials:
       backblaze:
         type: s3
@@ -47,6 +44,25 @@ spec:
         enabled: true
         type: emptyDir
         mountPath: /app/config
+    service:
+      main:
+        type: LoadBalancer
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "home.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+            auth:
+              type: authelia
+              internalHost: authelia.authelia.svc.cluster.local:9091
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
     forceConfigFromValues: true
     configmap:
       config:
@@ -72,19 +88,22 @@ spec:
             useEqualHeights: true
             statusStyle: "dot"
             layout:
-              Admin:
+              Media:
                 style: row
                 columns: 4
-              Misc:
+              Arrs:
                 style: row
                 columns: 4
               Downloads:
                 style: row
                 columns: 4
-              Media:
+              Services:
                 style: row
                 columns: 4
-              Arrs:
+              Tools:
+                style: row
+                columns: 4
+              Admin:
                 style: row
                 columns: 4
             providers:
@@ -119,22 +138,6 @@ spec:
             ---
           bookmarks.yaml: |
             ---
-    route:
-      main:
-        enabled: true
-        gateway: envoy-external
-        gatewayNamespace: envoy-gateway
-        hostnames:
-          - "home.${DOMAIN_0}"
-        integrations:
-          envoy:
-            enabled: true
-            auth:
-              type: authelia
-              internalHost: authelia.authelia.svc.cluster.local:9091
-          certManager:
-            enabled: true
-            certificateIssuer: domain-0-le-prod
     workload:
       main:
         podSpec:

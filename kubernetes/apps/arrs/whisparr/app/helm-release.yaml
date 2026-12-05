@@ -55,18 +55,6 @@ spec:
         mountPath: /medias
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
-    workload:
-      main:
-        podSpec:
-          containers:
-            main:
-              probes:
-                liveness:
-                  enabled: true
-                  type: http
-                  path: /ping
-                  httpHeaders:
-                    Host: localhost
     service:
       main:
         type: LoadBalancer
@@ -87,7 +75,7 @@ spec:
             enabled: true
             certificateIssuer: domain-0-le-prod
           homepage:
-            enabled: true
+            enabled: false
             group: Arrs
             name: whisparr
             widget:
@@ -97,3 +85,15 @@ spec:
     metrics:
       main:
         enabled: false
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              probes:
+                liveness:
+                  enabled: true
+                  type: http
+                  path: /ping
+                  httpHeaders:
+                    Host: localhost

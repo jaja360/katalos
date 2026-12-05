@@ -29,12 +29,6 @@ spec:
     image:
       repository: ghcr.io/kyokomiki/nemorosa
       tag: 0.5.1
-    service:
-      main:
-        type: LoadBalancer
-        ports:
-          main:
-            port: 8256
     credentials:
       backblaze:
         type: s3
@@ -78,6 +72,12 @@ spec:
         mountPath: /medias
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
+    service:
+      main:
+        type: LoadBalancer
+        ports:
+          main:
+            port: 8256
     workload:
       main:
         podSpec:

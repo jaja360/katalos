@@ -29,29 +29,17 @@ spec:
     image:
       repository: iib0011/omni-tools
       tag: 0.7.0
+    persistence:
+      cache:
+        enabled: true
+        type: emptyDir
+        mountPath: /var/cache/nginx
     service:
       main:
         type: LoadBalancer
         ports:
           main:
             port: 80
-    persistence:
-      cache:
-        enabled: true
-        type: emptyDir
-        mountPath: /var/cache/nginx
-    workload:
-      main:
-        podSpec:
-          containers:
-            main:
-              probes:
-                liveness:
-                  type: http
-                  path: /
-                readiness:
-                  type: http
-                  path: /
     route:
       main:
         enabled: true
@@ -67,9 +55,21 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Tools
             name: OmniTools
             description: Browser-based utility toolbox
             icon: https://raw.githubusercontent.com/iib0011/omni-tools/main/public/favicon.svg
             widget:
               enabled: false
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              probes:
+                liveness:
+                  type: http
+                  path: /
+                readiness:
+                  type: http
+                  path: /

@@ -37,13 +37,6 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
-    service:
-      main:
-        type: LoadBalancer
-        ports:
-          main:
-            port: 8080
-            protocol: http
     persistence:
       data:
         enabled: true
@@ -62,6 +55,13 @@ spec:
             src:
               enabled: true
               cacheCapacity: 1Gi
+    service:
+      main:
+        type: LoadBalancer
+        ports:
+          main:
+            port: 8080
+            protocol: http
     resources:
       requests:
         cpu: 25m

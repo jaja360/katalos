@@ -26,6 +26,9 @@ spec:
     remediation:
       retries: 3
   values:
+    image:
+      repository: ghcr.io/ergochat/ergo
+      tag: v2.19.1
     credentials:
       backblaze:
         type: s3
@@ -34,16 +37,6 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
-    image:
-      repository: ghcr.io/ergochat/ergo
-      tag: v2.19.1
-    service:
-      main:
-        type: ClusterIP
-        ports:
-          main:
-            port: 6667
-            protocol: tcp
     persistence:
       data:
         enabled: true
@@ -78,6 +71,23 @@ spec:
         defaultMode: "0644"
         mountPath: /ircd/ergo.motd
         subPath: ergo.motd
+    service:
+      main:
+        type: ClusterIP
+        ports:
+          main:
+            port: 6667
+            protocol: tcp
+    route:
+      irc:
+        enabled: true
+        kind: TLSRoute
+        parentRefs:
+          - name: envoy-external
+            namespace: envoy-gateway
+            sectionName: irc
+        hostnames:
+          - "ergo.${DOMAIN_0}"
     workload:
       main:
         podSpec:
@@ -96,13 +106,3 @@ spec:
                   enabled: true
                   type: tcp
                   port: 6667
-    route:
-      irc:
-        enabled: true
-        kind: TLSRoute
-        parentRefs:
-          - name: envoy-external
-            namespace: envoy-gateway
-            sectionName: irc
-        hostnames:
-          - "ergo.${DOMAIN_0}"

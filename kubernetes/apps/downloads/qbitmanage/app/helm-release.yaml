@@ -34,34 +34,6 @@ spec:
         runAsUser: 568
       pod:
         fsGroup: 568
-    service:
-      main:
-        enabled: true
-        type: LoadBalancer
-        ports:
-          main:
-            enabled: true
-            port: 8080
-    route:
-      main:
-        enabled: true
-        gateway: envoy-external
-        gatewayNamespace: envoy-gateway
-        hostnames:
-          - "qbitmanage.${DOMAIN_0}"
-        integrations:
-          envoy:
-            enabled: true
-          certManager:
-            enabled: true
-            certificateIssuer: domain-0-le-prod
-          homepage:
-            enabled: true
-            group: Downloads
-            name: qBit Manage
-            description: qBittorrent automation manager
-            widget:
-              enabled: false
     credentials:
       backblaze:
         type: s3
@@ -91,6 +63,34 @@ spec:
         mountPath: /medias
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
+    service:
+      main:
+        enabled: true
+        type: LoadBalancer
+        ports:
+          main:
+            enabled: true
+            port: 8080
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "qbitmanage.${DOMAIN_0}"
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+          homepage:
+            enabled: true
+            group: Downloads
+            name: qBit Manage
+            description: qBittorrent automation manager
+            widget:
+              enabled: false
     workload:
       main:
         podSpec:

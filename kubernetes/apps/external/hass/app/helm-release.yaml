@@ -53,7 +53,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Services
             name: "Home Assistant"
             icon: "home-assistant.svg"
             widget:

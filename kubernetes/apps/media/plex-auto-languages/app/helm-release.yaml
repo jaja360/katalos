@@ -36,6 +36,10 @@ spec:
         enabled: true
         type: emptyDir
         mountPath: /config
+    secret:
+      env-secrets:
+        data:
+          PLEX_TOKEN: "${PLEX_TOKEN}"
     workload:
       main:
         podSpec:
@@ -43,7 +47,3 @@ spec:
             main:
               env:
                 PLEX_URL: http://plex.plex.svc.cluster.local:32400
-    secret:
-      env-secrets:
-        data:
-          PLEX_TOKEN: "${PLEX_TOKEN}"

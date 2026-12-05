@@ -52,7 +52,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Services
             icon: "linuxserver-io.svg"
             name: "Static Web Server"
             widget:

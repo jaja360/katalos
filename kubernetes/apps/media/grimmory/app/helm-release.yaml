@@ -39,27 +39,6 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
-    dependencies:
-      mariadb:
-        enabled: true
-        depconfig:
-          mariadbUsername: grimmory
-          mariadbDatabase: grimmory
-          password: ${CNPG_PASSWD}
-          rootPassword: ${CNPG_PASSWD}
-        persistence:
-          data:
-            enabled: true
-            size: 8Gi
-        service:
-          main:
-            type: ClusterIP
-    service:
-      main:
-        type: LoadBalancer
-        ports:
-          main:
-            port: 6060
     persistence:
       data:
         enabled: true
@@ -83,6 +62,27 @@ spec:
         server: ${NFS_SERVER}
         path: ${NFS_MEDIAS_PATH}/books
         mountPath: /books
+    dependencies:
+      mariadb:
+        enabled: true
+        depconfig:
+          mariadbUsername: grimmory
+          mariadbDatabase: grimmory
+          password: ${CNPG_PASSWD}
+          rootPassword: ${CNPG_PASSWD}
+        persistence:
+          data:
+            enabled: true
+            size: 8Gi
+        service:
+          main:
+            type: ClusterIP
+    service:
+      main:
+        type: LoadBalancer
+        ports:
+          main:
+            port: 6060
     route:
       main:
         enabled: true
@@ -98,7 +98,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Media
             name: Grimmory
             description: Ebook and audiobook library
             icon: https://raw.githubusercontent.com/grimmory-tools/grimmory/v3.5.1/assets/logo.svg

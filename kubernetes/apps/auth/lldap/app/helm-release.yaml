@@ -32,6 +32,21 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
+    persistence:
+      data:
+        size: 1Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: config
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: false
+            src:
+              enabled: true
+              cacheCapacity: 1Gi
     dependencies:
       postgresql:
         enabled: true
@@ -54,21 +69,6 @@ spec:
           recovery:
             serverName: lldap-cnpg-main-pg18
             credentials: backblaze
-    persistence:
-      data:
-        size: 1Gi
-        annotations:
-          volsync.backube/use-copy-trigger: "true"
-        volsync:
-          - name: config
-            type: restic
-            credentials: backblaze
-            cleanupCachePVC: true
-            dest:
-              enabled: false
-            src:
-              enabled: true
-              cacheCapacity: 1Gi
     service:
       ldap:
         type: LoadBalancer
@@ -96,6 +96,10 @@ spec:
             group: Admin
             widget:
               enabled: false
+    secret:
+      env-secrets:
+        data:
+          LLDAP_LDAP_USER_PASS: "${LDAP_ADMIN_PASSWD}"
     workload:
       main:
         podSpec:
@@ -106,7 +110,3 @@ spec:
                 LLDAP_LDAP_BASE_DN: ${LDAP_BASE_DN}
                 LLDAP_LDAP_USER_DN: admin
                 LLDAP_LDAP_USER_EMAIL: ${LDAP_ADMIN_EMAIL}
-    secret:
-      env-secrets:
-        data:
-          LLDAP_LDAP_USER_PASS: "${LDAP_ADMIN_PASSWD}"

@@ -29,15 +29,6 @@ spec:
     image:
       repository: ghcr.io/autobrr/qui
       tag: v1.37.0
-    service:
-      main:
-        type: LoadBalancer
-        ports:
-          main:
-            port: 7476
-          tracker:
-            enabled: true
-            port: 7477
     credentials:
       backblaze:
         type: s3
@@ -74,28 +65,15 @@ spec:
         mountPath: /medias
         path: ${NFS_MEDIAS_PATH}
         server: ${NFS_SERVER}
-    workload:
+    service:
       main:
-        podSpec:
-          containers:
-            main:
-              probes:
-                liveness:
-                  type: http
-                  path: /health
-                readiness:
-                  type: http
-                  path: /health
-              env:
-                QUI__LOG_LEVEL: INFO
-                QUI__OIDC_ENABLED: "true"
-                QUI__OIDC_ISSUER: https://auth.${DOMAIN_0}
-                QUI__OIDC_CLIENT_ID: qui
-                QUI__OIDC_CLIENT_SECRET: ${QUI_OIDC_CLIENT_SECRET}
-                QUI__OIDC_REDIRECT_URL: https://qui.${DOMAIN_0}/api/auth/oidc/callback
-                QUI__OIDC_ALLOWED_EMAIL: ${QUI_OIDC_ALLOWED_EMAIL}
-                QUI__OIDC_DISABLE_BUILT_IN_LOGIN: "true"
-                QUI__SESSION_COOKIE_SECURE: "true"
+        type: LoadBalancer
+        ports:
+          main:
+            port: 7476
+          tracker:
+            enabled: true
+            port: 7477
     route:
       main:
         enabled: true
@@ -129,3 +107,25 @@ spec:
           certManager:
             enabled: true
             certificateIssuer: domain-0-le-prod
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              probes:
+                liveness:
+                  type: http
+                  path: /health
+                readiness:
+                  type: http
+                  path: /health
+              env:
+                QUI__LOG_LEVEL: INFO
+                QUI__OIDC_ENABLED: "true"
+                QUI__OIDC_ISSUER: https://auth.${DOMAIN_0}
+                QUI__OIDC_CLIENT_ID: qui
+                QUI__OIDC_CLIENT_SECRET: ${QUI_OIDC_CLIENT_SECRET}
+                QUI__OIDC_REDIRECT_URL: https://qui.${DOMAIN_0}/api/auth/oidc/callback
+                QUI__OIDC_ALLOWED_EMAIL: ${QUI_OIDC_ALLOWED_EMAIL}
+                QUI__OIDC_DISABLE_BUILT_IN_LOGIN: "true"
+                QUI__SESSION_COOKIE_SECURE: "true"

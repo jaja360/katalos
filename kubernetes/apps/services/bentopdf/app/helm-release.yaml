@@ -44,7 +44,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Tools
             name: "BentoPDF"
             description: "Browser-based PDF editing & signing"
             icon: https://raw.githubusercontent.com/alam00000/bentopdf/main/public/images/favicon-no-bg.svg

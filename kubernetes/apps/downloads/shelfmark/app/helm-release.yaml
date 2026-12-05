@@ -73,7 +73,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Arrs
+            group: Downloads
             name: "Shelfmark"
             widget:
               enabled: false

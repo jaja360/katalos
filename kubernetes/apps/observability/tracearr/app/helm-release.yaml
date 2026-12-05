@@ -71,19 +71,6 @@ spec:
     service:
       main:
         type: LoadBalancer
-    workload:
-      main:
-        podSpec:
-          containers:
-            main:
-              env:
-                BETTER_AUTH_URL: https://tracearr.${DOMAIN_0}
-    secret:
-      env-secrets:
-        enabled: true
-        data:
-          JWT_SECRET: "${TRACEARR_JWT_SECRET}"
-          COOKIE_SECRET: "${TRACEARR_COOKIE_SECRET}"
     route:
       main:
         enabled: true
@@ -102,9 +89,22 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Admin
             name: tracearr
             widget:
               enabled: true
               custom:
                 key: ${TRACEARR_APIKEY}
+    secret:
+      env-secrets:
+        enabled: true
+        data:
+          JWT_SECRET: "${TRACEARR_JWT_SECRET}"
+          COOKIE_SECRET: "${TRACEARR_COOKIE_SECRET}"
+    workload:
+      main:
+        podSpec:
+          containers:
+            main:
+              env:
+                BETTER_AUTH_URL: https://tracearr.${DOMAIN_0}

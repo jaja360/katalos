@@ -73,7 +73,7 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Tools
             name: LibreDB Studio
             widget:
               enabled: false

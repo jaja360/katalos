@@ -26,27 +26,6 @@ spec:
     remediation:
       retries: 3
   values:
-    gluetunImage:
-      repository: docker.io/qmcgaw/gluetun
-      tag: v3.41.3
-    addons:
-      gluetun:
-        enabled: true
-        container:
-          resources:
-            excludeExtra: false
-            limits:
-              truecharts.org/tun: 1
-          env:
-            FIREWALL: "on"
-            FIREWALL_OUTBOUND_SUBNETS: "192.168.0.0/24"
-            VPN_TYPE: wireguard
-            VPN_SERVICE_PROVIDER: custom
-            WIREGUARD_ENDPOINT_PORT: ${WG_ENDPOINT_PORT}
-            WIREGUARD_ENDPOINT_IP: ${WG_DISPATCHARR_ENDPOINT_IP}
-            WIREGUARD_ADDRESSES: ${WG_DISPATCHARR_ADDRESSES}
-            WIREGUARD_PRIVATE_KEY: ${WG_DISPATCHARR_PRIVATE_KEY}
-            WIREGUARD_PUBLIC_KEY: ${WG_DISPATCHARR_PUBLIC_KEY}
     credentials:
       backblaze:
         type: s3
@@ -103,6 +82,27 @@ spec:
                 enableActiveStreams: 'true'
                 username: ${DISPATCHARR_USERNAME}
                 password: ${DISPATCHARR_PASSWORD}
+    gluetunImage:
+      repository: docker.io/qmcgaw/gluetun
+      tag: v3.41.3
+    addons:
+      gluetun:
+        enabled: true
+        container:
+          resources:
+            excludeExtra: false
+            limits:
+              truecharts.org/tun: 1
+          env:
+            FIREWALL: "on"
+            FIREWALL_OUTBOUND_SUBNETS: "192.168.0.0/24"
+            VPN_TYPE: wireguard
+            VPN_SERVICE_PROVIDER: custom
+            WIREGUARD_ENDPOINT_PORT: ${WG_ENDPOINT_PORT}
+            WIREGUARD_ENDPOINT_IP: ${WG_DISPATCHARR_ENDPOINT_IP}
+            WIREGUARD_ADDRESSES: ${WG_DISPATCHARR_ADDRESSES}
+            WIREGUARD_PRIVATE_KEY: ${WG_DISPATCHARR_PRIVATE_KEY}
+            WIREGUARD_PUBLIC_KEY: ${WG_DISPATCHARR_PUBLIC_KEY}
     resources:
       requests:
         cpu: 200m

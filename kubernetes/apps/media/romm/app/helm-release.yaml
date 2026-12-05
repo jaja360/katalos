@@ -34,36 +34,6 @@ spec:
         encrKey: ${BACKBLAZE_ENCR_KEY}
         secretKey: ${BACKBLAZE_KEY}
         url: ${BACKBLAZE_URL}
-    dependencies:
-      postgresql:
-        enabled: true
-        depconfig:
-          postgresqlUsername: romm
-          postgresqlDatabase: romm
-          password: ${CNPG_PASSWD}
-        operator:
-          mode: recovery
-          cluster:
-            instances: 1
-            singleNode: true
-            storage:
-              size: 8Gi
-            walStorage:
-              size: 4Gi
-          backups:
-            serverName: romm-cnpg-main-pg18
-            enabled: true
-            credentials: backblaze
-            retentionPolicy: 7d
-            destinationPath: s3://${BACKBLAZE_BUCKET}/romm/cnpg
-          recovery:
-            serverName: romm-cnpg-main-pg18
-            credentials: backblaze
-            destinationPath: s3://${BACKBLAZE_BUCKET}/romm/cnpg
-      valkey:
-        persistence:
-          data:
-            size: 1Gi
     persistence:
       config:
         size: 1Gi
@@ -111,14 +81,39 @@ spec:
         type: nfs
         path: ${NFS_MEDIAS_PATH}/romm
         server: ${NFS_SERVER}
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: romm
+          postgresqlDatabase: romm
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 8Gi
+            walStorage:
+              size: 4Gi
+          backups:
+            serverName: romm-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+            destinationPath: s3://${BACKBLAZE_BUCKET}/romm/cnpg
+          recovery:
+            serverName: romm-cnpg-main-pg18
+            credentials: backblaze
+            destinationPath: s3://${BACKBLAZE_BUCKET}/romm/cnpg
+      valkey:
+        persistence:
+          data:
+            size: 1Gi
     service:
       main:
         type: LoadBalancer
-    secret:
-      env-secrets:
-        data:
-          ROMM_AUTH_SECRET_KEY: "${ROMM_AUTH_SECRET_KEY}"
-          IGDB_CLIENT_SECRET: "${IGDB_CLIENT_SECRET}"
     route:
       main:
         enabled: true
@@ -134,12 +129,17 @@ spec:
             certificateIssuer: domain-0-le-prod
           homepage:
             enabled: true
-            group: Misc
+            group: Media
             name: RomM
             description: ROM library manager and player
             icon: https://raw.githubusercontent.com/rommapp/romm/master/.github/resources/isotipo.png
             widget:
               enabled: false
+    secret:
+      env-secrets:
+        data:
+          ROMM_AUTH_SECRET_KEY: "${ROMM_AUTH_SECRET_KEY}"
+          IGDB_CLIENT_SECRET: "${IGDB_CLIENT_SECRET}"
     workload:
       main:
         podSpec:

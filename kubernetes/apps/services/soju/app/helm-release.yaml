@@ -26,6 +26,9 @@ spec:
     remediation:
       retries: 3
   values:
+    image:
+      repository: codeberg.org/emersion/soju
+      tag: v0.11.1
     credentials:
       backblaze:
         type: s3
@@ -34,33 +37,6 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
-    image:
-      repository: codeberg.org/emersion/soju
-      tag: v0.11.1
-    dependencies:
-      postgresql:
-        enabled: true
-        depconfig:
-          postgresqlUsername: soju
-          postgresqlDatabase: soju
-          password: ${CNPG_PASSWD}
-        operator:
-          mode: recovery
-          cluster:
-            instances: 1
-            singleNode: true
-            storage:
-              size: 20Gi
-            walStorage:
-              size: 4Gi
-          backups:
-            serverName: soju-app-template-cnpg-main-pg18
-            enabled: true
-            credentials: backblaze
-            retentionPolicy: 7d
-          recovery:
-            serverName: soju-app-template-cnpg-main-pg18
-            credentials: backblaze
     persistence:
       config:
         enabled: true
@@ -86,6 +62,30 @@ spec:
             src:
               enabled: true
               cacheCapacity: 1Gi
+    dependencies:
+      postgresql:
+        enabled: true
+        depconfig:
+          postgresqlUsername: soju
+          postgresqlDatabase: soju
+          password: ${CNPG_PASSWD}
+        operator:
+          mode: recovery
+          cluster:
+            instances: 1
+            singleNode: true
+            storage:
+              size: 20Gi
+            walStorage:
+              size: 4Gi
+          backups:
+            serverName: soju-app-template-cnpg-main-pg18
+            enabled: true
+            credentials: backblaze
+            retentionPolicy: 7d
+          recovery:
+            serverName: soju-app-template-cnpg-main-pg18
+            credentials: backblaze
     service:
       main:
         type: LoadBalancer
@@ -101,6 +101,30 @@ spec:
             enabled: true
             port: 8080
             protocol: http
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - "irc.${DOMAIN_0}"
+        targetSelector:
+          http: http
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
+      irc:
+        enabled: true
+        kind: TLSRoute
+        parentRefs:
+          - name: envoy-external
+            namespace: envoy-gateway
+            sectionName: irc
+        hostnames:
+          - "irc.${DOMAIN_0}"
     configmap:
       config:
         enabled: true
@@ -144,27 +168,3 @@ spec:
                 startup:
                   type: tcp
                   port: 6697
-    route:
-      main:
-        enabled: true
-        gateway: envoy-external
-        gatewayNamespace: envoy-gateway
-        hostnames:
-          - "irc.${DOMAIN_0}"
-        targetSelector:
-          http: http
-        integrations:
-          envoy:
-            enabled: true
-          certManager:
-            enabled: true
-            certificateIssuer: domain-0-le-prod
-      irc:
-        enabled: true
-        kind: TLSRoute
-        parentRefs:
-          - name: envoy-external
-            namespace: envoy-gateway
-            sectionName: irc
-        hostnames:
-          - "irc.${DOMAIN_0}"

@@ -37,13 +37,6 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
-    service:
-      main:
-        type: LoadBalancer
-        ports:
-          main:
-            port: 8080
-            protocol: http
     persistence:
       data:
         enabled: true
@@ -62,6 +55,26 @@ spec:
             src:
               enabled: true
               cacheCapacity: 1Gi
+    service:
+      main:
+        type: LoadBalancer
+        ports:
+          main:
+            port: 8080
+            protocol: http
+    route:
+      main:
+        enabled: true
+        gateway: envoy-external
+        gatewayNamespace: envoy-gateway
+        hostnames:
+          - oleafly.${DOMAIN_0}
+        integrations:
+          envoy:
+            enabled: true
+          certManager:
+            enabled: true
+            certificateIssuer: domain-0-le-prod
     workload:
       main:
         podSpec:
@@ -94,16 +107,3 @@ spec:
                   enabled: true
                   type: http
                   path: /healthz
-    route:
-      main:
-        enabled: true
-        gateway: envoy-external
-        gatewayNamespace: envoy-gateway
-        hostnames:
-          - oleafly.${DOMAIN_0}
-        integrations:
-          envoy:
-            enabled: true
-          certManager:
-            enabled: true
-            certificateIssuer: domain-0-le-prod

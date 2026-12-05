@@ -34,6 +34,21 @@ spec:
         encrKey: "${BACKBLAZE_ENCR_KEY}"
         secretKey: "${BACKBLAZE_KEY}"
         url: "${BACKBLAZE_URL}"
+    persistence:
+      config:
+        size: 1Gi
+        annotations:
+          volsync.backube/use-copy-trigger: "true"
+        volsync:
+          - name: config
+            type: restic
+            credentials: backblaze
+            cleanupCachePVC: true
+            dest:
+              enabled: false
+            src:
+              enabled: true
+              cacheCapacity: 1Gi
     dependencies:
       postgresql:
         enabled: true
@@ -59,21 +74,6 @@ spec:
             serverName: seerr-cnpg-main-pg18
             destinationPath: "s3://${BACKBLAZE_BUCKET}/seerr/cnpg"
             credentials: backblaze
-    persistence:
-      config:
-        size: 1Gi
-        annotations:
-          volsync.backube/use-copy-trigger: "true"
-        volsync:
-          - name: config
-            type: restic
-            credentials: backblaze
-            cleanupCachePVC: true
-            dest:
-              enabled: false
-            src:
-              enabled: true
-              cacheCapacity: 1Gi
     service:
       main:
         type: LoadBalancer
