@@ -83,7 +83,7 @@ spec:
           containers:
             main:
               env:
-                INGEST_DIR: /medias/downloads/watch_books
+                BOOKS_OUTPUT_MODE: booklore
                 AUTH_METHOD: oidc
                 OIDC_DISCOVERY_URL: https://auth.${DOMAIN_0}/.well-known/openid-configuration
                 OIDC_CLIENT_ID: shelfmark
