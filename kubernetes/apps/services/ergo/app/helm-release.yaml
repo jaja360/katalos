@@ -39,11 +39,9 @@ spec:
       tag: v2.19.1
     service:
       main:
-        enabled: true
         type: ClusterIP
         ports:
           main:
-            enabled: true
             port: 6667
             protocol: tcp
     persistence:

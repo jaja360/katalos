@@ -39,11 +39,9 @@ spec:
         url: "${BACKBLAZE_URL}"
     service:
       main:
-        enabled: true
         type: LoadBalancer
         ports:
           main:
-            enabled: true
             port: 8080
             protocol: http
     persistence:

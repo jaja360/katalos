@@ -34,7 +34,6 @@ spec:
         type: LoadBalancer
         ports:
           main:
-            enabled: true
             port: 80
     persistence:
       cache:

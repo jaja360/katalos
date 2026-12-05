@@ -31,7 +31,6 @@ spec:
       tag: 0.5.1
     service:
       main:
-        enabled: true
         type: LoadBalancer
         ports:
           main:

@@ -28,7 +28,6 @@ spec:
   values:
     service:
       main:
-        enabled: true
         type: LoadBalancer
     credentials:
       backblaze:

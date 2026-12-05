@@ -28,12 +28,10 @@ spec:
   values:
     service:
       main:
-        enabled: true
         type: ExternalIP
         externalIP: ${ANTMINER_IP}
         ports:
           main:
-            enabled: true
             port: 80
             protocol: http
     route:

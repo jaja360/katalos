@@ -30,7 +30,9 @@ spec:
         alertmanagerConfigSelector:
           matchLabels:
             alertmanager-config: additional
-        alertmanagerConfigNamespaceSelector: null
+        alertmanagerConfigNamespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-prometheus-stack
     kubeEtcd:
       service:
         selector:

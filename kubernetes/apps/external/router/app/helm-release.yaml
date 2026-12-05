@@ -28,12 +28,10 @@ spec:
   values:
     service:
       main:
-        enabled: true
         type: ExternalIP
         externalIP: ${GATEWAY}
         ports:
           main:
-            enabled: true
             port: 443
             protocol: https
     route:

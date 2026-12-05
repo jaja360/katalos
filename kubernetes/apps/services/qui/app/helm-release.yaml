@@ -31,11 +31,9 @@ spec:
       tag: v1.37.0
     service:
       main:
-        enabled: true
-        type: ClusterIP
+        type: LoadBalancer
         ports:
           main:
-            enabled: true
             port: 7476
           tracker:
             enabled: true

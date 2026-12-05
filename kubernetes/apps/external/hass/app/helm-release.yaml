@@ -28,12 +28,10 @@ spec:
   values:
     service:
       main:
-        enabled: true
         type: ExternalIP
         externalIP: ${HASS_IP}
         ports:
           main:
-            enabled: true
             port: 8123
             protocol: http
     route:
