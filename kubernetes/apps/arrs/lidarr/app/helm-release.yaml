@@ -37,7 +37,7 @@ spec:
         url: "${BACKBLAZE_URL}"
     persistence:
       config:
-        size: 3Gi
+        size: 5Gi
         annotations:
           volsync.backube/use-copy-trigger: "true"
         volsync:
