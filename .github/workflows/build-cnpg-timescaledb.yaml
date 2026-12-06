@@ -14,7 +14,7 @@ on:
       - ".github/workflows/build-cnpg-timescaledb.yaml"
 
 env:
-  MANIFEST: clusters/main/kubernetes/metrics/tracearr/app/helm-release.yaml
+  MANIFEST: kubernetes/apps/observability/tracearr/app/helm-release.yaml
   BRANCH: automation/cnpg-timescaledb-roll
   IMAGE: ghcr.io/${{ github.repository_owner }}/cnpg-postgresql-timescale
 
