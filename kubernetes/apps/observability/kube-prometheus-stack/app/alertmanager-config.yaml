@@ -22,6 +22,23 @@ spec:
         continue: false
       - receiver: incident
         matchers:
+          - name: alertname
+            value: 'etcdNoLeader|etcdInsufficientMembers|etcdMembersDown|KubePodCrashLooping|KubePodNotReady|KubeDeploymentReplicasMismatch|KubeDeploymentRolloutStuck|KubeStatefulSetReplicasMismatch|KubeDaemonSetNotScheduled|KubeNodeNotReady|KubeNodeUnreachable|KubeNodePressure|KubeletDown|KubePersistentVolumeFillingUp|KubePersistentVolumeInodesFillingUp|KubePersistentVolumeErrors|KubeJobFailed|KubeClientCertificateExpiration|KubeAPIDown|KubeAPIInstanceUnreachable|AlertmanagerFailedReload|AlertmanagerFailedToSendAlerts|PrometheusBadConfig|PrometheusRuleFailures|PrometheusNotConnectedToAlertmanagers|PrometheusOperatorNotReady|PrometheusOperatorSyncFailed|KubeSchedulerDown|KubeControllerManagerDown|KubeSchedulerInstanceUnreachable|KubeControllerManagerInstanceUnreachable|NodeFilesystemSpaceFillingUp|NodeFilesystemAlmostOutOfSpace|NodeFilesystemAlmostOutOfFiles'
+            matchType: "=~"
+        groupBy:
+          - cluster
+          - alertname
+          - namespace
+          - node
+          - kubernetes_node
+          - persistentvolumeclaim
+          - severity
+        groupWait: 1m
+        groupInterval: 5m
+        repeatInterval: 24h
+        continue: false
+      - receiver: incident
+        matchers:
           - name: notify
             value: katalos
             matchType: "="
@@ -29,13 +46,7 @@ spec:
           - cluster
           - incident
           - namespace
-          - workload
-          - workload_type
           - persistentvolumeclaim
-          - kubernetes_node
-          - device
-          - mountpoint
-          - node
           - kind
           - name
         groupWait: 1m
@@ -43,37 +54,6 @@ spec:
         repeatInterval: 24h
         continue: false
   inhibitRules:
-    - sourceMatch:
-        - name: severity
-          value: critical
-          matchType: "="
-        - name: notify
-          value: katalos
-          matchType: "="
-        - name: incident
-          value: workload
-          matchType: "="
-        - name: alertname
-          value: KatalosDeploymentUnavailable
-          matchType: "="
-      targetMatch:
-        - name: severity
-          value: warning
-          matchType: "="
-        - name: notify
-          value: katalos
-          matchType: "="
-        - name: incident
-          value: workload
-          matchType: "="
-        - name: alertname
-          value: KatalosWorkloadCrashLooping
-          matchType: "="
-      equal:
-        - cluster
-        - namespace
-        - workload
-        - workload_type
     - sourceMatch:
         - name: severity
           value: critical
@@ -98,31 +78,6 @@ spec:
         - cluster
         - namespace
         - persistentvolumeclaim
-    - sourceMatch:
-        - name: severity
-          value: critical
-          matchType: "="
-        - name: notify
-          value: katalos
-          matchType: "="
-        - name: incident
-          value: filesystem
-          matchType: "="
-      targetMatch:
-        - name: severity
-          value: warning
-          matchType: "="
-        - name: notify
-          value: katalos
-          matchType: "="
-        - name: incident
-          value: filesystem
-          matchType: "="
-      equal:
-        - cluster
-        - kubernetes_node
-        - device
-        - mountpoint
   receivers:
     - name: sink
     - name: healthchecks
