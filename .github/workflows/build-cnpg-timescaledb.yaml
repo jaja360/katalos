@@ -95,7 +95,7 @@ jobs:
             echo 'ALTER EXTENSION timescaledb UPDATE;'
             echo '```'
             echo
-            echo "_Opened by CI with \`GITHUB_TOKEN\`: \`pull_request\` workflows (including the required \`Placeholder PR Tests\` check) do not run on it, so merge it with the admin bypass._"
+            echo "_Opened by CI with \`GITHUB_TOKEN\`. If GitHub asks for approval to run the Manifest validation workflow, approve the run from this PR before merging._"
           } > "$body"
 
           # create fails when the PR already exists; edit keeps re-runs idempotent.

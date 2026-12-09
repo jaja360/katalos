@@ -1,0 +1,33 @@
+name: Manifest validation
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  kustomize:
+    name: Validate Kustomize manifests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Build Kustomize manifests locally
+        shell: bash
+        run: |
+          mapfile -d '' -t files < <(
+            git ls-files -z -- ':(glob)kubernetes/**/kustomization.yaml' \
+              ':(glob)kubernetes/**/kustomization.yml' ':(glob)kubernetes/**/Kustomization'
+          )
+          if ((${#files[@]} == 0)); then
+            echo "::error::No Kustomize manifests found under kubernetes/"
+            exit 1
+          fi
+          for file in "${files[@]}"; do
+            printf 'Building %s\n' "${file%/*}"
+            kubectl kustomize "${file%/*}" >/dev/null
+          done
