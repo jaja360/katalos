@@ -44,7 +44,7 @@ spec:
         operator:
           mode: recovery
           cluster:
-            imageName: ghcr.io/jaja360/cnpg-postgresql-timescale:18.7-ts2.32.1@sha256:5b5cbc5b955df0953527b187d6bb1e1461e40c21f53cbea79918ceb53fff6860
+            imageName: ghcr.io/jaja360/cnpg-postgresql-timescale:18.7-ts2.32.1@sha256:d10aa9f5b7ca08b4ba6a931f94471910582f156165c7cc46a055606a6ba2f23c
             instances: 1
             singleNode: true
             storage:
