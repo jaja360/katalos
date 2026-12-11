@@ -28,7 +28,7 @@ spec:
   values:
     image:
       repository: ghcr.io/cross-seed/cross-seed
-      tag: 6.13.10
+      tag: 7.0.0-33-arm64
     credentials:
       backblaze:
         type: s3
