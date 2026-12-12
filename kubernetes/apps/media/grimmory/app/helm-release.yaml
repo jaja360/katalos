@@ -30,7 +30,7 @@ spec:
   values:
     image:
       repository: ghcr.io/grimmory-tools/grimmory
-      tag: v3.5.1
+      tag: v3.6.0
     credentials:
       backblaze:
         type: s3
