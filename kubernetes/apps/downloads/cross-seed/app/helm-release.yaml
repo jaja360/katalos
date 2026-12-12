@@ -39,7 +39,7 @@ spec:
         url: "${BACKBLAZE_URL}"
     persistence:
       config:
-        size: 1Gi
+        size: 2Gi
         enabled: true
         mountPath: /config
         annotations:

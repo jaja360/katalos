@@ -52,7 +52,7 @@ spec:
               trigger:
                 schedule: 0 9 * * *
       html:
-        size: 8Gi
+        size: 10Gi
         annotations:
           volsync.backube/use-copy-trigger: "true"
         volsync:

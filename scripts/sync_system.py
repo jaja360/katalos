@@ -10,8 +10,8 @@ Usage:
     python3 scripts/sync_system.py "<download folder name>" [--apply]
     python3 scripts/sync_system.py --all [--apply]
 
-Batch mode only reports systems with changes and skips systems without an
-existing library folder or any eligible source files.
+Batch mode only reports systems with changes, including new platforms. It skips
+systems without a completed download folder or any eligible source files.
 
 Without ``--apply``, the preview is read-only. Verify the download set is
 complete before applying. ``--apply`` renders and runs fresh scripts in Docker.
@@ -961,7 +961,7 @@ def main() -> None:
             )
         for system_name, spec in sorted(SYSTEMS.items()):
             source_dir = DOWNLOADS_ROOT / system_name / (spec.subdir or "")
-            if not source_dir.is_dir() or not (LIBRARY_ROOT / spec.slug).is_dir():
+            if not source_dir.is_dir():
                 continue
             plan = build_plan(system_name, spec, skip_empty_source=True)
             if plan.add or plan.relink or plan.move or plan.remove or plan.empty_dirs:
