@@ -64,7 +64,7 @@ spec:
               enabled: true
               cacheCapacity: 1Gi
       resources:
-        size: 50Gi
+        size: 100Gi
         annotations:
           volsync.backube/use-copy-trigger: "true"
         volsync:
