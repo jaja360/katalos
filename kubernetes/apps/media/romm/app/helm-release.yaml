@@ -147,11 +147,11 @@ spec:
             main:
               resources:
                 limits:
-                  cpu: 4000m
-                  memory: 6Gi
+                  cpu: 8000m
+                  memory: 3Gi
                 requests:
                   cpu: 500m
-                  memory: 1Gi
+                  memory: 500Mi
               env:
                 OIDC_ENABLED: "true"
                 OIDC_PROVIDER: Authelia
@@ -176,3 +176,4 @@ spec:
                 ENABLE_SCHEDULED_CONVERT_IMAGES_TO_WEBP: true
                 ENABLE_SCHEDULED_CLEANUP_ORPHANED_RESOURCES: true
                 SCAN_WORKERS: 6
+                SEVEN_ZIP_TIMEOUT: "600"

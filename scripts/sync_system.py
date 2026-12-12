@@ -336,7 +336,8 @@ class Plan:
     mode: Mode
     keep: int = 0
     relink: dict[Path, Path] = field(default_factory=dict)
-    add: list[str] = field(default_factory=list)
+    add: dict[Path, Path] = field(default_factory=dict)
+    move: dict[Path, tuple[Path, Path]] = field(default_factory=dict)
     remove: list[Path] = field(default_factory=list)
     empty_dirs: list[str] = field(default_factory=list)
     desired: dict[str, SourceFile] = field(default_factory=dict)
@@ -631,6 +632,17 @@ def same_inode(first: Path, second: Path) -> bool:
     return (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino)
 
 
+def directory_prefixes(library: Path, directory: Path) -> list[Path]:
+    """Return each directory from the library root through a destination."""
+    relative = directory.relative_to(library)
+    prefixes = [library]
+    current = library
+    for component in relative.parts:
+        current = current / component
+        prefixes.append(current)
+    return prefixes
+
+
 def build_plan(
     system_name: str, spec: SystemSpec, *, skip_empty_source: bool = False
 ) -> Plan:
@@ -667,7 +679,7 @@ def build_plan(
             if name in source_names and differs(name)
         }
         kept_titles = {group_key(name) for name in existing if name in source_names}
-        plan.add = [
+        add_names = [
             name
             for name in desired
             if name not in existing and group_key(name) not in kept_titles
@@ -680,18 +692,88 @@ def build_plan(
             for name in desired
             if name in existing and differs(name)
         }
-        plan.add = [name for name in desired if name not in existing]
-        plan.keep = len(desired) - len(plan.add)
+        add_names = [name for name in desired if name not in existing]
+        plan.keep = len(desired) - len(add_names)
+
+    # Resolve inferred multi-part groups independently from selection. Only
+    # group complete, unambiguous selections; ordinary files and x68k-owned
+    # directories retain their existing layout.
+    library = LIBRARY_ROOT / spec.slug
+    plan.add = {
+        library / desired[name].folder_hint / name
+        if desired[name].folder_hint
+        else library / name: desired[name].path
+        for name in add_names
+    }
+    exact_paths: dict[str, list[Path]] = defaultdict(list)
+    for path in all_files:
+        exact_paths[path.name].append(path)
+    grouped: dict[str, list[str]] = defaultdict(list)
+    if spec.mode != "x68k":
+        for name, source in desired.items():
+            if source.folder_hint and part_keys(stem(name)):
+                grouped[source.folder_hint].append(name)
+
+    for folder, names in grouped.items():
+        if any(len(exact_paths[name]) > 1 for name in names):
+            continue
+        if any(name not in existing and name not in add_names for name in names):
+            continue
+        nested = {
+            existing[name].parent
+            for name in names
+            if name in existing and existing[name].parent != LIBRARY_ROOT / spec.slug
+        }
+        if len(nested) > 1:
+            continue
+        target_folder = next(iter(nested)) if nested else LIBRARY_ROOT / spec.slug / folder
+        for name in names:
+            destination = target_folder / name
+            if name in add_names:
+                default = (
+                    library / desired[name].folder_hint / name
+                    if desired[name].folder_hint
+                    else library / name
+                )
+                plan.add.pop(default, None)
+                plan.add[destination] = desired[name].path
+                continue
+            old = existing[name]
+            if old == destination:
+                continue
+            plan.relink.pop(old, None)
+            plan.move[old] = (destination, desired[name].path)
+
+    destinations = set(plan.add) | set(plan.relink) | {
+        destination for destination, _ in plan.move.values()
+    }
+    for destination in destinations:
+        try:
+            prefixes = directory_prefixes(library, destination.parent)
+        except ValueError as error:
+            raise ValueError(f"destination escapes library: {destination}") from error
+        for parent in prefixes:
+            if parent.is_symlink() or (
+                parent.exists() and not parent.is_dir()
+            ):
+                raise ValueError(f"unsafe library destination directory: {parent}")
+        if destination.exists() or destination.is_symlink():
+            if destination not in plan.relink:
+                raise ValueError(f"library destination already exists: {destination}")
 
     # Keep the existing basename-based selection semantics, but remove every
     # scanned copy of each obsolete name rather than just the flattened winner.
     plan.remove = [path for path in all_files if path.name in remove_names]
 
+    move_origins = set(plan.move)
+    removed = set(plan.remove) | move_origins
+    destination_dirs = {path.parent for path in destinations}
     plan.empty_dirs = [
         directory
         for directory, contents in directories.items()
         if contents
-        and all(path.is_file() and path in plan.remove for path in contents)
+        and all(path.is_file() and path in removed for path in contents)
+        and (library / directory) not in destination_dirs
     ]
 
     return plan
@@ -714,44 +796,42 @@ def render_script(plan: Plan, system_name: str) -> str:
         f"# sync '{system_name}' -> {plan.slug}",
         (
             f"# keep={plan.keep} relink={len(plan.relink)} "
-            f"add={len(plan.add)} remove={len(plan.remove)}"
+            f"add={len(plan.add)} move={len(plan.move)} remove={len(plan.remove)}"
         ),
     ]
 
-    # Prune only directories proven empty from the complete direct-entry scan.
-    lines.extend(f"rm -f {quote(path)}" for path in plan.remove)
-    lines.extend(
-        f"rmdir {quote(library / directory)}" for directory in plan.empty_dirs
-    )
-
-    # Create every destination directory after pruning, since an empty old game
-    # directory may also be the destination for a newly linked archive.
     create_dirs: set[Path] = set()
-    for name in plan.add:
-        source = plan.desired[name]
-        destination = (
-            library / source.folder_hint / name
-            if source.folder_hint
-            else library / name
-        )
-        create_dirs.add(destination.parent)
+    create_dirs.update(destination.parent for destination in plan.add)
     create_dirs.update(destination.parent for destination in plan.relink)
+    create_dirs.update(destination.parent for destination, _ in plan.move.values())
+    # Recheck every path component in the container before mkdir/ln, so an
+    # existing symlink cannot redirect library writes outside the library.
+    for destination_dir in sorted(create_dirs):
+        for current in directory_prefixes(library, destination_dir):
+            lines.append(
+                f"if [ -L {quote(current)} ]; then "
+                f"echo {quote('unsafe library destination directory: ' + str(current))} >&2; "
+                "exit 1; fi"
+            )
+    # Validate destinations before any modifications, then remove obsolete
+    # files. Directories are pruned only after all links and moves complete.
+    lines.extend(f"rm -f {quote(path)}" for path in plan.remove)
     if create_dirs:
         lines.append(
             "mkdir -p " + " ".join(quote(path) for path in sorted(create_dirs))
         )
 
-    for name in plan.add:
-        source = plan.desired[name]
-        destination = (
-            library / source.folder_hint / name
-            if source.folder_hint
-            else library / name
-        )
-        lines.append(f"ln {quote(source.path)} {quote(destination)}")
+    for destination, source in plan.add.items():
+        lines.append(f"ln -T {quote(source)} {quote(destination)}")
+    for old, (destination, source) in plan.move.items():
+        lines.append(f"ln -T {quote(source)} {quote(destination)}")
+        lines.append(f"rm -f {quote(old)}")
     for destination, source in plan.relink.items():
         lines.append(f"rm -f {quote(destination)}")
-        lines.append(f"ln {quote(source)} {quote(destination)}")
+        lines.append(f"ln -T {quote(source)} {quote(destination)}")
+    lines.extend(
+        f"rmdir {quote(library / directory)}" for directory in plan.empty_dirs
+    )
 
     return "\n".join(lines) + "\n"
 
@@ -763,6 +843,10 @@ def render_script(plan: Plan, system_name: str) -> str:
 
 def explain(plan: Plan) -> None:
     """Print why each removed entry is removed (renamed/replaced vs missing)."""
+    for old, (destination, _) in plan.move.items():
+        old_display = old.relative_to(LIBRARY_ROOT / plan.slug)
+        new_display = destination.relative_to(LIBRARY_ROOT / plan.slug)
+        print(f"move: {old_display} -> {new_display}")
     for path in plan.remove:
         name = path.name
         display_path = path.relative_to(LIBRARY_ROOT / plan.slug)
@@ -781,7 +865,7 @@ def report_plan(system_name: str, plan: Plan) -> None:
     print(f"system: {system_name} -> {plan.slug} (mode={plan.mode})")
     print(
         f"keep={plan.keep} relink={len(plan.relink)} "
-        f"add={len(plan.add)} remove={len(plan.remove)} "
+        f"add={len(plan.add)} move={len(plan.move)} remove={len(plan.remove)} "
         f"empty_dirs={len(plan.empty_dirs)}"
     )
 
@@ -866,7 +950,7 @@ def main() -> None:
             if not source_dir.is_dir() or not (LIBRARY_ROOT / spec.slug).is_dir():
                 continue
             plan = build_plan(system_name, spec, skip_empty_source=True)
-            if plan.add or plan.relink or plan.remove or plan.empty_dirs:
+            if plan.add or plan.relink or plan.move or plan.remove or plan.empty_dirs:
                 selected.append((system_name, plan))
     elif args.list_systems or not args.system:
         for name in sorted(SYSTEMS):
@@ -892,7 +976,7 @@ def main() -> None:
         if not args.apply:
             explain(plan)
     if args.apply and any(
-        plan.add or plan.relink or plan.remove or plan.empty_dirs
+        plan.add or plan.relink or plan.move or plan.remove or plan.empty_dirs
         for _, plan in selected
     ):
         apply_plans(selected)
