@@ -28,7 +28,7 @@ spec:
   values:
     image:
       repository: ghcr.io/autobrr/qui
-      tag: v1.37.0
+      tag: v1.38.0
     credentials:
       backblaze:
         type: s3
