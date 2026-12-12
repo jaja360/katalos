@@ -7,7 +7,7 @@ spec:
   interval: 10m
   retryInterval: 5m
   timeout: 20m
-  path: kubernetes/apps/services/qui/app
+  path: kubernetes/apps/downloads/qui/app
   prune: true
   sourceRef:
     kind: GitRepository
