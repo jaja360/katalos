@@ -28,11 +28,11 @@ Add a console to RomM:
     1. Verify the set is complete. If its exact folder name isn't listed by
        ``--list-systems``, add it to ``SYSTEMS`` with the slug RomM expects
        and the layout that matches the downloaded files.
-    2. Create ``/mnt/bertha/medias/romm/roms/<slug>/`` as UID/GID 568:568.
-       Keep downloads and the library on the same filesystem for hardlinks.
-    3. Preview that system without ``--apply``; a new, empty platform should
-       show only additions. Run with ``--apply``, then run a New Platforms
-       scan in RomM.
+    2. Preview the named system without ``--apply``. A new platform should
+       show only additions. Keep the downloads and library on the same
+       filesystem for hardlinks.
+    3. Run the same named sync with ``--apply`` to create the platform folder
+       and add the links, then run a New Platforms scan in RomM.
 """
 
 import argparse
@@ -51,8 +51,8 @@ DOWNLOADS_ROOT = Path("/mnt/bertha/medias/downloads/complete/-games")
 LIBRARY_ROOT = Path("/mnt/bertha/medias/romm/roms")
 
 # How a download folder is laid out on disk (see SystemSpec.mode):
-#   flat       - one file per game at the top level
-#   multi      - multi-disc/multi-part games; parts may need grouping per game
+#   flat       - top-level files; numbered archives can be grouped per game
+#   multi      - top-level files with conservative updates for existing titles
 #   x68k       - one subfolder per game, each holding several disk images
 #   fairchild  - games nested in ChaFRen/ChaFRen/ and only *.chf are games
 Mode = Literal["flat", "multi", "x68k", "fairchild"]
@@ -119,6 +119,7 @@ REGION_PRIORITY: dict[str, tuple[str, ...]] = {
 EU_SYSTEMS = frozenset(
     {
         "amiga",
+        "amiga-cd32",
         "atari-st",
         "c64",
         "c-plus-4",
@@ -149,6 +150,7 @@ JP_SYSTEMS = frozenset(
         "pc-9800-series",
         "pc-fx",
         "tg16",
+        "turbografx-cd",
         "supergrafx",
         "wonderswan",
         "wonderswan-color",
@@ -163,6 +165,7 @@ JP_SYSTEMS = frozenset(
 
 JUNK_EXTENSIONS = frozenset(
     {
+        "!qb",  # qBittorrent partial download suffix
         "txt",
         "log",
         "dat",
@@ -239,6 +242,7 @@ SYSTEMS: dict[str, SystemSpec] = {
     "Casio - PV-1000": SystemSpec("casio-pv-1000", "flat"),
     "Coleco - ColecoVision": SystemSpec("colecovision", "flat"),
     "Commodore - Amiga": SystemSpec("amiga", "flat"),
+    "Commodore - Amiga CD32": SystemSpec("amiga-cd32", "flat"),
     "Commodore - Commodore 64": SystemSpec("c64", "flat"),
     "Commodore - Plus-4": SystemSpec("c-plus-4", "flat"),
     "Commodore - VIC-20": SystemSpec("vic-20", "flat"),
@@ -267,9 +271,11 @@ SYSTEMS: dict[str, SystemSpec] = {
     "Microsoft - MSX2": SystemSpec("msx2", "flat"),
     "Miles Gordon Sam Coupe": SystemSpec("sam-coupe", "flat"),
     "NEC - PC-98": SystemSpec("pc-9800-series", "flat"),
+    "NEC - PC Engine CD & TurboGrafx CD": SystemSpec("turbografx-cd", "flat"),
     "NEC - PC Engine SuperGrafx": SystemSpec("supergrafx", "flat"),
     "NEC - PC Engine - TurboGrafx-16": SystemSpec("tg16", "flat"),
     "NEC - PC-FX & PC-FXGA": SystemSpec("pc-fx", "flat"),
+    "Nintendo - Family Computer Disk System (FDS)": SystemSpec("fds", "flat"),
     "Nintendo - Game Boy": SystemSpec("gb", "flat"),
     "Nintendo - Game Boy Advance": SystemSpec("gba", "flat"),
     "Nintendo - Game Boy Color": SystemSpec("gbc", "flat"),
@@ -286,11 +292,13 @@ SYSTEMS: dict[str, SystemSpec] = {
     "Nokia - N-Gage": SystemSpec("ngage", "flat"),
     "Ouya - Ouya": SystemSpec("ouya", "flat"),
     "Palm OS": SystemSpec("palm-os", "flat"),
+    "Panasonic - 3DO Interactive Multiplayer": SystemSpec("3do", "flat"),
     "Philips - Videopac+": SystemSpec("videopac-g7400", "flat"),
     "RCA - Studio II": SystemSpec("rca-studio-ii", "flat"),
     "Sega - Beena": SystemSpec("beena", "flat"),
     "Sega - Game Gear": SystemSpec("gamegear", "flat"),
     "Sega - Master System - Mark III": SystemSpec("sms", "flat"),
+    "Sega - Mega CD & Sega CD (2025-01-21)": SystemSpec("segacd", "flat"),
     "Sega - Mega Drive - Genesis": SystemSpec("genesis", "flat"),
     "Sega - PICO": SystemSpec("sega-pico", "flat"),
     "Sega - SG-1000": SystemSpec("sg1000", "flat"),
@@ -606,6 +614,12 @@ def scan_library(
     slug: str,
 ) -> tuple[dict[str, Path], dict[str, list[Path]], list[Path]]:
     root = LIBRARY_ROOT / slug
+    if root.is_symlink():
+        message = f"unsafe library platform directory: {root}"
+        raise ValueError(message)
+    if not root.exists():
+        return {}, {}, []
+
     files: dict[str, Path] = {}
     directories: dict[str, list[Path]] = {}
     all_files: list[Path] = []
@@ -962,6 +976,12 @@ def main() -> None:
                 f"unknown system {args.system!r}; use --list-systems to see accepted names"
             )
         spec = SYSTEMS[args.system]
+        source_dir = DOWNLOADS_ROOT / args.system / (spec.subdir or "")
+        if not source_dir.is_dir():
+            parser.error(
+                f"completed download folder not found: {source_dir}; "
+                "downloads in the incomplete folder are not synced"
+            )
         selected.append(
             (
                 args.system,
