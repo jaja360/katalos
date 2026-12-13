@@ -709,9 +709,9 @@ def build_plan(
         add_names = [name for name in desired if name not in existing]
         plan.keep = len(desired) - len(add_names)
 
-    # Resolve inferred multi-part groups independently from selection. Only
-    # group complete, unambiguous selections; ordinary files and x68k-owned
-    # directories retain their existing layout.
+    # Reconcile complete, unambiguous multi-part selections to the same folder
+    # a fresh import would use. Ordinary files and x68k-owned directories keep
+    # their existing layout.
     library = LIBRARY_ROOT / spec.slug
     plan.add = {
         library / desired[name].folder_hint / name
@@ -725,7 +725,7 @@ def build_plan(
     grouped: dict[str, list[str]] = defaultdict(list)
     if spec.mode != "x68k":
         for name, source in desired.items():
-            if source.folder_hint and part_keys(stem(name)):
+            if source.folder_hint:
                 grouped[source.folder_hint].append(name)
 
     for folder, names in grouped.items():
@@ -733,27 +733,10 @@ def build_plan(
             continue
         if any(name not in existing and name not in add_names for name in names):
             continue
-        nested = {
-            existing[name].parent
-            for name in names
-            if name in existing and existing[name].parent != LIBRARY_ROOT / spec.slug
-        }
-        if len(nested) > 1:
-            continue
-        target_folder = next(iter(nested)) if nested else LIBRARY_ROOT / spec.slug / folder
         for name in names:
-            destination = target_folder / name
-            if name in add_names:
-                default = (
-                    library / desired[name].folder_hint / name
-                    if desired[name].folder_hint
-                    else library / name
-                )
-                plan.add.pop(default, None)
-                plan.add[destination] = desired[name].path
-                continue
-            old = existing[name]
-            if old == destination:
+            destination = library / folder / name
+            old = existing.get(name)
+            if old is None or old == destination:
                 continue
             plan.relink.pop(old, None)
             plan.move[old] = (destination, desired[name].path)
