@@ -15,6 +15,9 @@ systems without a completed download folder or any eligible source files.
 
 Without ``--apply``, the preview is read-only. Verify the download set is
 complete before applying. ``--apply`` renders and runs fresh scripts in Docker.
+The plan also prunes empty game folders within each synced platform.
+Incomplete sets, bad dumps, unidentified TOSEC images, and selected pre-release
+and test builds are excluded from the library, not from the seeded downloads.
 
 Update an existing console:
     1. Verify the new set is complete in qBittorrent and its folder under
@@ -197,6 +200,11 @@ NON_GAME_PATTERN = re.compile(
     re.IGNORECASE,
 )
 TAG_PATTERN = re.compile(r"\(([^)]*)\)|\[([^\]]*)\]")
+EXCLUDED_RELEASE_TAG = re.compile(
+    r"^(?:(?:beta|demo|proto(?:type)?)(?=\b|\d)|(?:debug|preview|sample|test)\b)",
+    re.IGNORECASE,
+)
+EXCLUDED_DUMP_TAG = re.compile(r"b\d*|not complete", re.IGNORECASE)
 PART_PATTERN = re.compile(
     r"^\s*(diskette|disk|disc|side|tape)s?\s*([0-9]+|[a-z])\b", re.IGNORECASE
 )
@@ -375,6 +383,19 @@ def is_rom_file(name: str) -> bool:
 
 def stem(name: str) -> str:
     return Path(name).stem
+
+
+def is_excluded_variant(name: str) -> bool:
+    """Match known filename markers rather than words in a game's title."""
+    if name.casefold().startswith("zzz-unk-"):
+        return True
+    for match in TAG_PATTERN.finditer(stem(name)):
+        release, dump = match.groups()
+        if release is not None and EXCLUDED_RELEASE_TAG.match(release.strip()):
+            return True
+        if dump is not None and EXCLUDED_DUMP_TAG.fullmatch(dump.strip()):
+            return True
+    return False
 
 
 def title_text(name: str) -> str:
@@ -660,7 +681,11 @@ def directory_prefixes(library: Path, directory: Path) -> list[Path]:
 def build_plan(
     system_name: str, spec: SystemSpec, *, skip_empty_source: bool = False
 ) -> Plan:
-    sources = collect_source(spec, system_name)
+    sources = [
+        source
+        for source in collect_source(spec, system_name)
+        if not is_excluded_variant(source.name)
+    ]
     if skip_empty_source and not sources:
         return Plan(slug=spec.slug, mode=spec.mode)
 
@@ -768,9 +793,8 @@ def build_plan(
     plan.empty_dirs = [
         directory
         for directory, contents in directories.items()
-        if contents
+        if (library / directory) not in destination_dirs
         and all(path.is_file() and path in removed for path in contents)
-        and (library / directory) not in destination_dirs
     ]
 
     return plan
@@ -839,7 +863,7 @@ def render_script(plan: Plan, system_name: str) -> str:
 
 
 def explain(plan: Plan) -> None:
-    """Print why each removed entry is removed (renamed/replaced vs missing)."""
+    """Show moves, why files would be removed, and which folders to prune."""
     for old, (destination, _) in plan.move.items():
         old_display = old.relative_to(LIBRARY_ROOT / plan.slug)
         new_display = destination.relative_to(LIBRARY_ROOT / plan.slug)
@@ -853,9 +877,14 @@ def explain(plan: Plan) -> None:
             for other in plan.desired
             if other != name and group_key(other) == normalized
         )
-        status = "present-in-source" if replacements else "no same-title match"
+        if is_excluded_variant(name):
+            status = "excluded by filename filter"
+        else:
+            status = "present-in-source" if replacements else "no same-title match"
         print(f"- {display_path}")
         print(f"    {status}; replacement(s): {replacements or 'NONE'}")
+    for directory in plan.empty_dirs:
+        print(f"prune empty folder: {directory}")
 
 
 def report_plan(system_name: str, plan: Plan) -> None:
@@ -968,7 +997,7 @@ def main() -> None:
         selected.append(
             (
                 args.system,
-                build_plan(args.system, spec, skip_empty_source=args.apply),
+                build_plan(args.system, spec, skip_empty_source=True),
             )
         )
 

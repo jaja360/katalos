@@ -295,7 +295,8 @@ data:
             #   internal        unexpected runtime behavior, including potential bugs
             #   userinput       raw lines sent by users
             #   useroutput      raw lines sent to users
-            type: "* -userinput -useroutput"
+            # TCP health probes produce connect-ip entries for each check.
+            type: "* -userinput -useroutput -connect-ip"
             level: info
 
     debug:
