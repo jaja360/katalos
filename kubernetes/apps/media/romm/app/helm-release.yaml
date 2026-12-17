@@ -76,7 +76,7 @@ spec:
               enabled: false
             src:
               enabled: true
-              cacheCapacity: 1Gi
+              cacheCapacity: 2Gi
       library:
         type: nfs
         path: ${NFS_MEDIAS_PATH}/romm
