@@ -92,7 +92,7 @@ spec:
               enabled: false
             src:
               enabled: true
-              cacheCapacity: 1Gi
+              cacheCapacity: 2Gi
               trigger:
                 schedule: 0 9 * * *
       cache:
