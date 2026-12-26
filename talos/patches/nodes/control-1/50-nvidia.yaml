@@ -1,19 +1,20 @@
-# The node image must also include the required NVIDIA extensions.
-apiVersion: v1alpha1
-kind: KernelModuleConfig
-name: nvidia
----
-apiVersion: v1alpha1
-kind: KernelModuleConfig
-name: nvidia_uvm
----
-apiVersion: v1alpha1
-kind: KernelModuleConfig
-name: nvidia_drm
----
-apiVersion: v1alpha1
-kind: KernelModuleConfig
-name: nvidia_modeset
+# NVIDIA kernel modules disabled while the GPU is inactive.
+# When re-enabled, the node image must also include the required NVIDIA extensions.
+# apiVersion: v1alpha1
+# kind: KernelModuleConfig
+# name: nvidia
+# ---
+# apiVersion: v1alpha1
+# kind: KernelModuleConfig
+# name: nvidia_uvm
+# ---
+# apiVersion: v1alpha1
+# kind: KernelModuleConfig
+# name: nvidia_drm
+# ---
+# apiVersion: v1alpha1
+# kind: KernelModuleConfig
+# name: nvidia_modeset
 ---
 apiVersion: v1alpha1
 kind: SysctlConfig

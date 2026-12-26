@@ -7,12 +7,13 @@ installer:
   #       officialExtensions:
   #           - siderolabs/amd-ucode
   #           - siderolabs/iscsi-tools
-  #           - siderolabs/nonfree-kmod-nvidia-lts
-  #           - siderolabs/nvidia-container-toolkit-lts
+  #           # Disabled while the GPU is inactive:
+  #           # - siderolabs/nonfree-kmod-nvidia-lts
+  #           # - siderolabs/nvidia-container-toolkit-lts
   #           - siderolabs/qemu-guest-agent
   #           - siderolabs/util-linux-tools
   #   bootloader: sd-boot
-  image: factory.talos.dev/metal-installer/e0032d04b8436f650f88d88f2780082eae248f31fe1c9539be880972b18f17a9:${TALOS_VERSION}
+  image: factory.talos.dev/metal-installer/4770e5b2c462e682f6d863931be34367c7f6aecd6ab335a84967717404ca6355:${TALOS_VERSION}
 provisioning:
   diskSelector:
     # Exclude loop devices and installation media. Refine this to the intended

@@ -145,8 +145,10 @@ spec:
                 limits:
                   cpu: 24000m
                   memory: 8Gi
-                  nvidia.com/gpu: 1
+                  # Disabled while the GPU is inactive:
+                  # nvidia.com/gpu: 1
                 requests:
                   cpu: 4000m
                   memory: 2Gi
-                  nvidia.com/gpu: 1
+                  # Disabled while the GPU is inactive:
+                  # nvidia.com/gpu: 1
