@@ -111,9 +111,6 @@ spec:
               - path:
                   type: PathPrefix
                   value: /api/v2
-    gluetunImage:
-      repository: docker.io/qmcgaw/gluetun
-      tag: v3.41.4
     addons:
       gluetun:
         enabled: true

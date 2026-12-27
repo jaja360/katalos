@@ -82,9 +82,6 @@ spec:
                 enableActiveStreams: 'true'
                 username: ${DISPATCHARR_USERNAME}
                 password: ${DISPATCHARR_PASSWORD}
-    gluetunImage:
-      repository: docker.io/qmcgaw/gluetun
-      tag: v3.41.4
     addons:
       gluetun:
         enabled: true
