@@ -28,25 +28,6 @@
         "type": "remote",
         "url": "{env:HA_MCP_URL}",
         "disabled": false
-      },
-      "arr": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "mcp-arr-server"
-        ],
-        "environment": {
-          "SONARR_URL": "http://192.168.0.118:8989",
-          "SONARR_API_KEY": "{env:SONARR_API_KEY}",
-          "RADARR_URL": "http://192.168.0.111:7878",
-          "RADARR_API_KEY": "{env:RADARR_API_KEY}",
-          "LIDARR_URL": "http://192.168.0.120:8686",
-          "LIDARR_API_KEY": "{env:LIDARR_API_KEY}",
-          "PROWLARR_URL": "http://192.168.0.117:9696",
-          "PROWLARR_API_KEY": "{env:PROWLARR_API_KEY}"
-        },
-        "disabled": false
       }
     }
   }
