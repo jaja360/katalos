@@ -119,14 +119,8 @@ spec:
             enabled: true
             certificateIssuer: domain-0-le-prod
     vaultwarden:
+      allowSignups: false
       push:
         enabled: true
         installationId: ${VAULTWARDEN_PUSH_ID}
         installationKey: ${VAULTWARDEN_PUSH_KEY}
-    workload:
-      main:
-        podSpec:
-          containers:
-            main:
-              env:
-                DOMAIN: https://vault.${DOMAIN_0}

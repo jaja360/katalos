@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  path: kubernetes/apps/services/vaultwarden/app
+  path: kubernetes/apps/auth/vaultwarden/app
   prune: true
   sourceRef:
     kind: GitRepository

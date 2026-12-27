@@ -11,4 +11,3 @@ resources:
   - soju/ks.yaml
   - static-web-server/ks.yaml
   - bentopdf/ks.yaml
-  - vaultwarden/ks.yaml
