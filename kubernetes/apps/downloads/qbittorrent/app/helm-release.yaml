@@ -122,6 +122,8 @@ spec:
             limits:
               truecharts.org/tun: 1
           env:
+            DNS_SERVER: "on"
+            DNS_KEEP_NAMESERVER: "off"
             FIREWALL: "on"
             FIREWALL_OUTBOUND_SUBNETS: "192.168.0.0/24"
             VPN_TYPE: wireguard
