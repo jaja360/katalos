@@ -101,7 +101,7 @@ spec:
         size: 10Gi
         mountPath: "/config/Library/Application Support/Plex Media Server/Cache"
       transcode:
-        size: 4Gi
+        size: 16Gi
         medium: ""  # Disk-backed
     service:
       main:

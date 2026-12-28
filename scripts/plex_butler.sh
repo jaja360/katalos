@@ -49,12 +49,13 @@ usage() {
 Contrôle manuel des tâches Butler de Plex.
 
 Usage:
-  scripts/plex_butler [commande]
+  scripts/plex_butler.sh [commande]
 
 Sans commande (ou 'status') : affiche les tâches Plex actuellement en cours.
 
 Commandes:
   tasks                  Liste les tâches Butler (commande, état, intervalle, aléatoire)
+  progress               Avancement VAD, BIF, Loudness et Crédits (total, films, TV)
   all                    Démarre toutes les tâches Butler activées
   vad                    Analyse vocale / VAD (auto-sync des sous-titres)
   bif                    Miniatures vidéo (BIF)
@@ -223,6 +224,69 @@ for t in root.findall("ButlerTask"):
   echo "Intervalle en jours ; aléatoire = heure de départ tirée au sort dans la fenêtre de maintenance."
 }
 
+show_progress() {
+  require_cmd kubectl
+  if ! kubectl -n plex exec -i deploy/plex -- python3 - <<'PY'
+import sqlite3, json
+from collections import defaultdict
+db = "/config/Library/Application Support/Plex Media Server/Plug-in Support/Databases/com.plexapp.plugins.library.db"
+con = sqlite3.connect("file:%s?mode=ro" % db, uri=True)
+cur = con.cursor()
+items = {}
+q = """select mi.id, mi.library_section_id, mp.extra_data
+       from media_items mi join media_parts mp on mp.media_item_id=mi.id
+       where mi.deleted_at is null and mi.library_section_id in (1,2)"""
+for mi_id, sec, extra in cur.execute(q):
+    st = items.setdefault(mi_id, [sec, False, False, False, False])
+    try:
+        j = json.loads(extra or "{}")
+    except Exception:
+        continue
+    if "mi:indexes" in j:
+        st[1] = True
+    if "pv:voiceActivityDetectionVersion" in j:
+        st[2] = True
+    if "pv:credits" in j:
+        st[4] = True
+for mid, extra in cur.execute("select media_item_id, extra_data from media_streams where stream_type_id=2"):
+    if mid in items and "ln:loudnessAnalysisVersion" in (extra or ""):
+        items[mid][3] = True
+agg = defaultdict(lambda: [0, 0, 0, 0, 0])
+for sec, bif, vad, loud, credits in items.values():
+    a = agg[sec]
+    a[0] += 1
+    if bif:
+        a[1] += 1
+    if vad:
+        a[2] += 1
+    if loud:
+        a[3] += 1
+    if credits:
+        a[4] += 1
+def pct(n, d):
+    return (100.0 * n / d) if d else 0.0
+def fmt(n, d):
+    return "%5d/%-5d (%5.1f%%)" % (n, d, pct(n, d))
+names = {1: "Films", 2: "Séries TV"}
+print("%-10s %-20s %-20s %-20s %-20s" % ("", "VAD", "BIF", "Loudness", "Crédits"))
+for sec in (1, 2):
+    t, b, v, l, cr = agg[sec]
+    print("%-10s %-20s %-20s %-20s %-20s" % (names.get(sec, str(sec)), fmt(v, t), fmt(b, t), fmt(l, t), fmt(cr, t)))
+total_t = total_b = total_v = total_l = total_c = 0
+for sec in (1, 2):
+    total_t += agg[sec][0]
+    total_b += agg[sec][1]
+    total_v += agg[sec][2]
+    total_l += agg[sec][3]
+    total_c += agg[sec][4]
+print("%-10s %-20s %-20s %-20s %-20s" % ("Total", fmt(total_v, total_t), fmt(total_b, total_t), fmt(total_l, total_t), fmt(total_c, total_t)))
+PY
+  then
+    echo "Impossible d'interroger la base Plex depuis le pod 'plex'." >&2
+    exit 1
+  fi
+}
+
 start_task() {
   local task="$1"
   [[ -n "$task" ]] || { echo "Nom de tâche requis." >&2; return 1; }
@@ -262,6 +326,10 @@ stop_all() {
 case "${1:-}" in
   -h|--help|help)
     usage
+    exit 0
+    ;;
+  progress|stats)
+    show_progress
     exit 0
     ;;
 esac
