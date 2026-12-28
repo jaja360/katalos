@@ -8,7 +8,9 @@ import requests
 
 QBT_URL = "http://192.168.0.114:10095"
 TAG = "# issue"
-CLUSTERENV_PATH = Path(__file__).resolve().parents[1] / "clusters/main/clusterenv.yaml"
+CLUSTERENV_PATH = (
+    Path(__file__).resolve().parents[1] / "kubernetes/config/cluster-secrets.sops.yaml"
+)
 SUMMARY_EXCLUDED_TAGS = {"cross-seed", "nemorosa-link"}
 TRACKER_STATUS_NOT_WORKING = 4  # qBittorrent tracker status: 4 = not working
 
