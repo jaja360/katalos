@@ -57,7 +57,7 @@ spec:
         enabled: false
       incomplete:
         enabled: false
-      complete:
+      downloads:
         enabled: false
       medias:
         enabled: true
@@ -68,6 +68,15 @@ spec:
     service:
       main:
         type: LoadBalancer
+      slsk:
+        type: LoadBalancer
+        loadBalancerIP: ${SLSKD_SLSK_IP}
+        integrations:
+          metallb:
+            enabled: true
+        ports:
+          slsk:
+            port: 50300
     route:
       main:
         enabled: true
@@ -90,14 +99,22 @@ spec:
             name: slskd
             widget:
               enabled: true
+    slskd:
+      retention:
+        logs: 180
+      web:
+        authentication:
+          disabled: true
+    secret:
+      env-secrets:
+        data:
+          SLSKD_API_KEY: "role=administrator;cidr=0.0.0.0/0,::/0;${SLSKD_API_KEY}"
     workload:
       main:
         podSpec:
           containers:
             main:
               env:
-                SLSKD_NO_AUTH: true
-                SLSKD_REMOTE_CONFIGURATION: true
                 SLSKD_SLSK_LISTEN_PORT: 50300
                 SLSKD_SLSK_USERNAME: ${SLSKD_USERNAME}
                 SLSKD_SLSK_PASSWORD: ${SLSKD_PASSWORD}
@@ -105,3 +122,7 @@ spec:
                 SLSKD_DOWNLOADS_DIR: "/medias/downloads/complete/-lidarr"
                 SLSKD_INCOMPLETE_DIR: "/medias/downloads/incomplete/lidarr"
                 SLSKD_UMASK: 002
+                SLSKD_API_KEY:
+                  secretKeyRef:
+                    name: env-secrets
+                    key: SLSKD_API_KEY
