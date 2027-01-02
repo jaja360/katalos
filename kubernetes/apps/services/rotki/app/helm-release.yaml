@@ -59,6 +59,10 @@ spec:
         enabled: true
         type: emptyDir
         mountPath: /logs
+      run:
+        enabled: true
+        type: emptyDir
+        mountPath: /run
     service:
       main:
         type: LoadBalancer
