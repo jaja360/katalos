@@ -89,6 +89,9 @@ spec:
     namespace: libredb-studio
   - group: gateway.envoyproxy.io
     kind: SecurityPolicy
+    namespace: rotki
+  - group: gateway.envoyproxy.io
+    kind: SecurityPolicy
     namespace: vaultwarden
   to:
   - group: ''
